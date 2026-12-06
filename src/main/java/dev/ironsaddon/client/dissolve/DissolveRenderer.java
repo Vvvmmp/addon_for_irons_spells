@@ -100,6 +100,8 @@ public final class DissolveRenderer {
     private static int gridGeneration;
 
     /** Recent tick positions of each dissolved player in view, newest first, for the trail. */
+    /** Scratch x and z of the cube being flowed around obstacles. */
+    private static final double[] FLOW = new double[2];
     private static final Int2ObjectOpenHashMap<Trail> TRAILS = new Int2ObjectOpenHashMap<>();
     private static final int MAX_TRAILS = 128;
 
@@ -218,7 +220,7 @@ public final class DissolveRenderer {
         }
         QuadCapture q = CAPTURE;
         ResourceLocation lastTexture = null;
-        TexturePixels.Pixels pixels = null;
+        TexturePixels.Source pixels = null;
         for (int quad = 0; quad < q.quadCount && cubeCount < MAX_CUBES; quad++) {
             if (q.textures[quad] != lastTexture) {
                 lastTexture = q.textures[quad];
@@ -246,9 +248,7 @@ public final class DissolveRenderer {
                     if (pixels != null) {
                         float u = bilerp(uv, t, 2, cs, ct);
                         float v = bilerp(uv, t + 1, 2, cs, ct);
-                        int px = Mth.clamp((int) (u * pixels.width()), 0, pixels.width() - 1);
-                        int py = Mth.clamp((int) (v * pixels.height()), 0, pixels.height() - 1);
-                        int abgr = pixels.abgr()[py * pixels.width() + px];
+                        int abgr = pixels.sample(u, v);
                         if (abgr >>> 24 < 128) {
                             continue;
                         }
@@ -453,10 +453,9 @@ public final class DissolveRenderer {
             int c = i * 4;
             double x = cubes[c], y = cubes[c + 1], z = cubes[c + 2];
             float half = cubes[c + 3];
-            Vec3 jitter = DissolveMath.jitter(i, time, JITTER);
-            x += jitter.x;
-            y += jitter.y;
-            z += jitter.z;
+            x += DissolveMath.jitter(i, 0, time, JITTER);
+            y += DissolveMath.jitter(i, 1, time, JITTER);
+            z += DissolveMath.jitter(i, 2, time, JITTER);
             if (trail != null) {
                 // Each cube is where the body was a moment ago: most only just, a few stragglers (more of them low
                 // down) further back along the real path, so they stream behind and catch up when the body stops.
@@ -483,14 +482,14 @@ public final class DissolveRenderer {
                 }
             }
             if (!OBSTACLES.isEmpty()) {
-                Vec3 point = new Vec3(x, y, z);
+                FLOW[0] = x;
+                FLOW[1] = z;
                 double angle = DissolveMath.hash(i, 12) * Mth.TWO_PI;
                 for (AABB box : OBSTACLES) {
-                    point = DissolveMath.flowAround(point, box, DEFLECT_MARGIN + half, DEFLECT_SOFT, angle);
+                    DissolveMath.flowAround(FLOW, y, box, DEFLECT_MARGIN + half, DEFLECT_SOFT, angle);
                 }
-                x = point.x;
-                y = point.y;
-                z = point.z;
+                x = FLOW[0];
+                z = FLOW[1];
             }
             cube(out, pose, (float) x, (float) y, (float) z, half, cubeQuads[i] * 9, cubeColours[i], packedLight, overlay,
                     allFaces);

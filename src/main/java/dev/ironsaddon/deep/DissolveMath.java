@@ -22,8 +22,13 @@ public final class DissolveMath {
 
     /** A slow, smooth wobble per cube: every component in [-amplitude, amplitude], the same for the same arguments. */
     public static Vec3 jitter(int cubeIndex, float time, float amplitude) {
-        return new Vec3(wave(cubeIndex, 0, time) * amplitude, wave(cubeIndex, 1, time) * amplitude,
-                wave(cubeIndex, 2, time) * amplitude);
+        return new Vec3(jitter(cubeIndex, 0, time, amplitude), jitter(cubeIndex, 1, time, amplitude),
+                jitter(cubeIndex, 2, time, amplitude));
+    }
+
+    /** One component ({@code axis} 0, 1, 2 for x, y, z) of {@link #jitter(int, float, float)}, without allocating. */
+    public static float jitter(int cubeIndex, int axis, float time, float amplitude) {
+        return wave(cubeIndex, axis, time) * amplitude;
     }
 
     /** A sine in [-1, 1] with a per-cube phase and a speed between 0.08 and 0.2 radians per tick. */
@@ -41,16 +46,25 @@ public final class DissolveMath {
      * {@code angle} picks the direction for a point exactly on the axis.
      */
     public static Vec3 flowAround(Vec3 point, AABB box, double margin, double soft, double angle) {
-        if (point.y < box.minY - margin || point.y > box.maxY + margin) {
-            return point;
+        double[] xz = {point.x, point.z};
+        return flowAround(xz, point.y, box, margin, soft, angle) ? new Vec3(xz[0], point.y, xz[1]) : point;
+    }
+
+    /**
+     * {@link #flowAround(Vec3, AABB, double, double, double)} in place, without allocating: {@code xz} holds the point's x
+     * and z and is moved; {@code y} never changes. Returns whether the point moved.
+     */
+    public static boolean flowAround(double[] xz, double y, AABB box, double margin, double soft, double angle) {
+        if (y < box.minY - margin || y > box.maxY + margin) {
+            return false;
         }
         double radius = 0.5 * Math.max(box.getXsize(), box.getZsize()) * Math.sqrt(2) + margin;
         double outer = radius + soft;
         double cx = (box.minX + box.maxX) / 2, cz = (box.minZ + box.maxZ) / 2;
-        double dx = point.x - cx, dz = point.z - cz;
+        double dx = xz[0] - cx, dz = xz[1] - cz;
         double d = Math.sqrt(dx * dx + dz * dz);
         if (d >= outer) {
-            return point;
+            return false;
         }
         double target = radius + soft * (d / outer);
         if (d < 1e-6) {
@@ -58,7 +72,9 @@ public final class DissolveMath {
             dz = Math.sin(angle);
             d = 1;
         }
-        return new Vec3(cx + dx / d * target, point.y, cz + dz / d * target);
+        xz[0] = cx + dx / d * target;
+        xz[1] = cz + dz / d * target;
+        return true;
     }
 
     /** How much a cube at {@code heightInBody} lags behind the body's motion: 1 at the feet, 0 at the head. */

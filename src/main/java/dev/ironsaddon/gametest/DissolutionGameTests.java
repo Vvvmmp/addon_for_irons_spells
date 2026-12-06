@@ -265,8 +265,10 @@ public class DissolutionGameTests {
     @GameTest(template = TestSupport.FLOOR)
     public static void dissolvedPlayerIsNotPushable(GameTestHelper helper) {
         ServerPlayer p = dissolved(helper);
+        TestSupport.tick(p, 1); // the push checks read the state of the last tick
         helper.assertFalse(p.isPushable(), "not pushable while dissolved");
         Dissolution.reveal(p);
+        TestSupport.tick(p, 1);
         helper.assertTrue(p.isPushable(), "pushable while revealed");
         helper.succeed();
     }

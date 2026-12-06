@@ -84,3 +84,8 @@ neoForge.ideSyncTask generateModMetadata
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
+
+// The game tests run from the source set; the release jar does not ship them.
+tasks.named('jar') {
+    exclude 'dev/ironsaddon/gametest/**'
+}

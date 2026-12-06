@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class LivingEntityPushMixin {
     @Inject(method = "isPushable", at = @At("HEAD"), cancellable = true)
     private void irons_addon$dissolvedNotPushable(CallbackInfoReturnable<Boolean> cir) {
-        if ((Object) this instanceof Player player && DissolvedState.isDissolved(player)) {
+        if ((Object) this instanceof Player player && DissolvedState.isDissolvedForPush(player)) {
             cir.setReturnValue(false);
         }
     }
@@ -23,8 +23,8 @@ public abstract class LivingEntityPushMixin {
     /** Called both for a creature pushing another and for it being pushed by it. */
     @Inject(method = "doPush", at = @At("HEAD"), cancellable = true)
     private void irons_addon$dissolvedDoesNotPush(Entity other, CallbackInfo ci) {
-        if (((Object) this instanceof Player self && DissolvedState.isDissolved(self))
-                || (other instanceof Player player && DissolvedState.isDissolved(player))) {
+        if (((Object) this instanceof Player self && DissolvedState.isDissolvedForPush(self))
+                || (other instanceof Player player && DissolvedState.isDissolvedForPush(player))) {
             ci.cancel();
         }
     }

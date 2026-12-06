@@ -1,5 +1,6 @@
 package dev.ironsaddon.deep;
 
+import dev.ironsaddon.registry.AddonAttachments;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.HashSet;
@@ -17,6 +18,14 @@ public final class DissolvedState {
 
     public static boolean isDissolved(Player player) {
         return player.level().isClientSide ? CLIENT.contains(player.getId()) : Dissolution.isDissolved(player);
+    }
+
+    /**
+     * {@link #isDissolved} for the hot push checks: on the server, the state as of the last player tick (an attachment
+     * read) instead of a Curios slot scan per nearby creature per tick. Lags a real change by at most one tick.
+     */
+    public static boolean isDissolvedForPush(Player player) {
+        return player.level().isClientSide ? CLIENT.contains(player.getId()) : player.getData(AddonAttachments.WAS_DISSOLVED);
     }
 
     public static void setClient(int entityId, boolean dissolved) {
