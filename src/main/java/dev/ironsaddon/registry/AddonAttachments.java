@@ -54,7 +54,6 @@ public final class AddonAttachments {
     public static final Supplier<AttachmentType<Boolean>> MADNESS_COOLDOWN_PENDING = ATTACHMENTS.register("madness_cooldown_pending",
             () -> AttachmentType.builder(() -> false).build());
 
-
     private AddonAttachments() {
     }
 }

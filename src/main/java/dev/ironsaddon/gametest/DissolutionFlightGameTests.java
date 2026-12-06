@@ -65,6 +65,25 @@ public class DissolutionFlightGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = TestSupport.FLOOR, batch = "dissolution_legacyBurrowSpeedResetOnLogin")
+    public static void legacyBurrowSpeedResetOnLogin(GameTestHelper helper) {
+        for (double share : new double[]{0.45, 0.55, 0.65}) {
+            ServerPlayer p = TestSupport.fakePlayer(helper);
+            p.getAbilities().setFlyingSpeed((float) (share * 0.02f));
+            p.getAbilities().flying = true;
+            LegacyCleanup.onLoggedIn(new PlayerEvent.PlayerLoggedInEvent(p));
+            helper.assertTrue(p.getAbilities().getFlyingSpeed() == 0.05f, "speed reset " + p.getAbilities().getFlyingSpeed());
+            helper.assertFalse(p.getAbilities().flying, "still flying");
+        }
+        ServerPlayer d = dissolved(helper);
+        TestSupport.tick(d, 1);
+        d.getAbilities().flying = true;
+        LegacyCleanup.onLoggedIn(new PlayerEvent.PlayerLoggedInEvent(d));
+        helper.assertTrue(d.getAbilities().getFlyingSpeed() == Dissolution.FLY_SPEED, "dissolution speed untouched");
+        helper.assertTrue(d.getAbilities().flying, "dissolved flight untouched");
+        helper.succeed();
+    }
+
     @GameTest(template = TestSupport.FLOOR, batch = "dissolution_flightRemovedOnReveal")
     public static void flightRemovedOnReveal(GameTestHelper helper) {
         ServerPlayer p = dissolved(helper);
