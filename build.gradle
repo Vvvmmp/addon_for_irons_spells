@@ -87,5 +87,5 @@ tasks.withType(JavaCompile).configureEach {
 
 // The game tests run from the source set; the release jar does not ship them.
 tasks.named('jar') {
-    exclude 'dev/ironsaddon/gametest/**'
+    exclude 'dev/echoofthedeep/gametest/**'
 }

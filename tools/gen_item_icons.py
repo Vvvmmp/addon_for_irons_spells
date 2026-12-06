@@ -3,7 +3,7 @@
 Style follows Iron's Spellbooks: no black outline (each shape is outlined with the darkest tone of its own ramp),
 5-6 tone ramps lit from the top-left, muted sculk glow used sparingly. Hand-drawn character maps for most icons,
 small shaded 3D rasterizers for the ingot, crystal and orb.
-Usage: python tools/gen_item_icons.py <.../assets/irons_addon> [preview.png]
+Usage: python tools/gen_item_icons.py <.../assets/echo_of_the_deep> [preview.png]
 """
 import math, os, random, sys
 from PIL import Image

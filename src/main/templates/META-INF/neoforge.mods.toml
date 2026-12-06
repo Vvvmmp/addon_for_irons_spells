@@ -14,7 +14,7 @@ Addon for Iron's Spells 'n Spellbooks. Adds one legendary talisman, the Echo of 
 '''
 
 [[mixins]]
-config="irons_addon.mixins.json"
+config="echo_of_the_deep.mixins.json"
 
 [[dependencies.${mod_id}]]
     modId="neoforge"

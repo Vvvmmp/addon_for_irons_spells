@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "MSM",
+    "DAD",
+    "IEI"
+  ],
+  "key": {
+    "M": {
+      "item": "irons_spellbooks:eldritch_manuscript"
+    },
+    "S": {
+      "item": "minecraft:nether_star"
+    },
+    "D": {
+      "item": "irons_spellbooks:dragonskin"
+    },
+    "A": {
+      "item": "irons_spellbooks:concentration_amulet"
+    },
+    "I": {
+      "item": "irons_spellbooks:mithril_ingot"
+    },
+    "E": {
+      "item": "minecraft:echo_shard"
+    }
+  },
+  "result": {
+    "id": "echo_of_the_deep:echo_of_the_deep",
+    "count": 1
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "echo_of_the_deep:item/echo_of_the_deep"
+  }
+}
