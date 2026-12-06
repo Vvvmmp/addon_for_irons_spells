@@ -34,11 +34,18 @@ public final class ClientRender {
         }
     }
 
-    /** Held items stay hidden while dissolved; the empty main-hand arm is drawn as cubes by {@link #onRenderArm}. */
+    /** A hand holding an item is drawn as cubes, arm and item together; an empty arm goes through {@link #onRenderArm}. */
     public static void onRenderHand(RenderHandEvent event) {
-        Player player = Minecraft.getInstance().player;
-        if (player != null && !event.getItemStack().isEmpty() && DissolveRenderer.scatter(player, event.getPartialTick()) >= 0) {
+        AbstractClientPlayer player = Minecraft.getInstance().player;
+        if (player == null || event.getItemStack().isEmpty() || DissolveRenderer.isCapturing()) {
+            return;
+        }
+        float scatter = DissolveRenderer.scatter(player, event.getPartialTick());
+        if (scatter >= 0) {
             event.setCanceled(true);
+            DissolveRenderer.renderHandWithItem(player, event.getHand(), event.getItemStack(), event.getInterpolatedPitch(),
+                    event.getSwingProgress(), event.getEquipProgress(), event.getPoseStack(), event.getMultiBufferSource(),
+                    event.getPackedLight(), event.getPartialTick(), scatter);
         }
     }
 
@@ -56,7 +63,7 @@ public final class ClientRender {
         }
     }
 
-    /** A few teal sculk sparks flicker among a dissolved player's cubes: about one per {@link #SPARK_INTERVAL} ticks. */
+    /** Now and then a soul rises out of a dissolved player's cubes: about one per {@link #SPARK_INTERVAL} ticks. */
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || mc.isPaused()) {
@@ -70,11 +77,11 @@ public final class ClientRender {
                     || random.nextInt(SPARK_INTERVAL) != 0) {
                 continue;
             }
-            // The body's bounding box, so the sparks follow crouching and swimming.
+            // The body's bounding box, so the souls follow crouching and swimming.
             double width = player.getBbWidth();
-            mc.level.addParticle(ParticleTypes.SCULK_CHARGE_POP,
+            mc.level.addParticle(ParticleTypes.SOUL,
                     player.getX() + (random.nextDouble() - 0.5) * width, player.getY() + random.nextDouble() * player.getBbHeight(),
-                    player.getZ() + (random.nextDouble() - 0.5) * width, 0, 0.02, 0);
+                    player.getZ() + (random.nextDouble() - 0.5) * width, 0, 0.03, 0);
         }
     }
 

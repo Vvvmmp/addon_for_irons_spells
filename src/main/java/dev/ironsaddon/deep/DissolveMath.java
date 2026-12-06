@@ -66,6 +66,44 @@ public final class DissolveMath {
         return bodyHeight <= 0 ? 0 : Mth.clamp(1 - heightInBody / bodyHeight, 0, 1);
     }
 
+    /**
+     * Whether quads of the render type named {@code name} are part of the body: entity, armour and item layers, also as
+     * NeoForge draws them (a block item whose model asks for cutout comes as {@code neoforge_item_entity_cutout}), but
+     * no glint and no shadow.
+     */
+    public static boolean isBodyLayer(String name) {
+        String base = name.startsWith("neoforge_") ? name.substring("neoforge_".length()) : name;
+        return (base.startsWith("entity_") || base.startsWith("armor_") || base.startsWith("item_"))
+                && !base.contains("glint") && !base.equals("entity_shadow");
+    }
+
+    /**
+     * Whether a quad lies over a cube of another quad, as a hat over a head: the faces are parallel (either way round)
+     * and the cube is within the quad's extent, {@code margin} included. The quad's unit axes (u, v, normal) are the
+     * nine floats from {@code axes[a]}, its first corner the three from {@code corners[p]}, its edges {@code edgeS} along
+     * u and {@code edgeT} along v; the cube's quad axes start at {@code axes[b]}. Thin faces side by side, such as the
+     * pixel edges along a stick, do not cover each other.
+     */
+    public static boolean covers(float[] axes, int a, float[] corners, int p, float edgeS, float edgeT, int b,
+                                 float x, float y, float z, float margin) {
+        float dot = axes[a + 6] * axes[b + 6] + axes[a + 7] * axes[b + 7] + axes[a + 8] * axes[b + 8];
+        if (Math.abs(dot) < 0.9f) {
+            return false;
+        }
+        float dx = x - corners[p], dy = y - corners[p + 1], dz = z - corners[p + 2];
+        float s = dx * axes[a] + dy * axes[a + 1] + dz * axes[a + 2];
+        float t = dx * axes[a + 3] + dy * axes[a + 4] + dz * axes[a + 5];
+        return s >= -margin && s <= edgeS + margin && t >= -margin && t <= edgeT + margin;
+    }
+
+    /**
+     * The factor that brings a trail offset of length {@code distance} within {@code reach}: about 1 for short offsets,
+     * a soft cap (tanh) for long ones, so a fast body keeps a compact cloud instead of a stretched streak.
+     */
+    public static double trailScale(double distance, double reach) {
+        return distance < 1e-9 ? 1 : reach * Math.tanh(distance / reach) / distance;
+    }
+
     /** Progress of a transition that started at game time {@code changedAt}: 0 at the start, 1 once it is over. */
     public static float transition(long changedAt, long now, float partialTick, int durationTicks) {
         if (durationTicks <= 0) {

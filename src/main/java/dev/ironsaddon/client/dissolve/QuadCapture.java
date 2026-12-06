@@ -1,5 +1,6 @@
 package dev.ironsaddon.client.dissolve;
 
+import dev.ironsaddon.deep.DissolveMath;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -16,8 +17,8 @@ import java.util.regex.Pattern;
 /**
  * A buffer source that draws nothing and records the textured quads of the body: per quad its four corners (moved
  * back into the space before the caller's pose, see {@link #begin}), their UVs, the first vertex's colour and the
- * render type's texture. Only body-like render types are kept ({@code entity_*} and {@code armor_*} on a plain
- * texture); glints, glow layers, name-tag text and held items (drawn from texture atlases) are dropped. Render thread
+ * render type's texture. Body-like render types are kept ({@code entity_*}, {@code armor_*} and {@code item_*}, held
+ * items from texture atlases included); glints, shadows and name-tag text are dropped. Render thread
  * only; one instance is reused every frame, so recording allocates nothing once the arrays have grown.
  */
 final class QuadCapture implements MultiBufferSource {
@@ -65,6 +66,11 @@ final class QuadCapture implements MultiBufferSource {
         return consumer;
     }
 
+    /** Whether {@code consumer} records body quads (rather than dropping glint, trim or text vertices). */
+    static boolean recordsBody(VertexConsumer consumer) {
+        return consumer instanceof Recorder;
+    }
+
     /** The texture of a body-like render type, or null if quads of this type are not part of the body. */
     private static ResourceLocation textureOf(RenderType type) {
         ResourceLocation texture = TEXTURES.computeIfAbsent(type, QuadCapture::readTexture);
@@ -76,14 +82,13 @@ final class QuadCapture implements MultiBufferSource {
         String name = description.startsWith("RenderType[") && description.indexOf(':') > 0
                 ? description.substring("RenderType[".length(), description.indexOf(':'))
                 : description;
-        boolean body = (name.startsWith("entity_") || name.startsWith("armor_"))
-                && !name.contains("glint") && !name.equals("entity_shadow");
+        boolean body = DissolveMath.isBodyLayer(name);
         Matcher matcher = TEXTURE.matcher(description);
         if (!body || !matcher.find()) {
             return SKIPPED;
         }
         ResourceLocation texture = ResourceLocation.tryParse(matcher.group(1));
-        return texture == null || texture.getPath().startsWith("textures/atlas/") ? SKIPPED : texture;
+        return texture == null ? SKIPPED : texture;
     }
 
     private void addQuad(ResourceLocation texture, float[] corners, int colour) {

@@ -8,6 +8,8 @@ import dev.ironsaddon.deep.DissolveMath;
 import dev.ironsaddon.deep.DissolvedState;
 import it.unimi.dsi.fastutil.HashCommon;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import dev.ironsaddon.mixin.client.ItemInHandRendererInvoker;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -15,9 +17,11 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -45,6 +49,8 @@ public final class DissolveRenderer {
     static final float JITTER = 0.015f;
     /** How many ticks the furthest stragglers lag behind; most cubes lag far less and hold the body's shape. */
     static final float TRAIL_TICKS = 8;
+    /** The soft cap, in blocks, on how far a straggler trails: fast flight would otherwise stretch the cloud. */
+    static final double TRAIL_REACH = 1.5;
     /** Skews the lags towards 0: the higher, the fewer stragglers. */
     static final double TRAIL_SKEW = 2.5;
     /** Peak outward distance of the crumble and reveal scatter. */
@@ -63,6 +69,8 @@ public final class DissolveRenderer {
     private static final int HISTORY = (int) TRAIL_TICKS + 3;
     /** Cubes of different quads closer than this are the same spot drawn by two layers: the later (outer) one wins. */
     private static final float SAME_SPOT = 1.2f * CUBE_SIZE;
+    /** How far past its edges a quad still covers a cube of a layer under it: well under a pixel of a held item. */
+    private static final float COVER_MARGIN = 0.1f * CUBE_SIZE;
     /** Quads with an edge shorter than this are degenerate (flat cubes). */
     private static final float MIN_EDGE = 0.005f;
     private static final int MAX_CELLS_PER_EDGE = 32;
@@ -115,6 +123,19 @@ public final class DissolveRenderer {
     }
 
     /**
+     * The capture while {@link #isCapturing()}, else null. For renderers that ignore the buffer source they are given:
+     * GeckoLib armour draws into Minecraft's global buffer source and must be pointed at this one instead.
+     */
+    public static MultiBufferSource captureBuffers() {
+        return capturing ? CAPTURE : null;
+    }
+
+    /** Whether a buffer handed out by the capture keeps body quads; glint and trim buffers do not. */
+    public static boolean isBodyBuffer(VertexConsumer buffer) {
+        return QuadCapture.recordsBody(buffer);
+    }
+
+    /**
      * How scattered the cubes are, in [0, 1], or -1 when the player is drawn normally (not dissolved and not
      * revealing).
      */
@@ -158,6 +179,20 @@ public final class DissolveRenderer {
                 renderer.renderLeftHand(poseStack, CAPTURE, packedLight, player);
             }
         });
+        draw(player, renderer, poseStack, buffers, packedLight, partialTick, scatter, Mode.HAND);
+    }
+
+    /** The first-person hand holding an item: arm and item together. */
+    public static void renderHandWithItem(AbstractClientPlayer player, InteractionHand hand, ItemStack stack, float pitch,
+                                          float swingProgress, float equipProgress, PoseStack poseStack,
+                                          MultiBufferSource buffers, int packedLight, float partialTick, float scatter) {
+        ItemInHandRendererInvoker hands = (ItemInHandRendererInvoker) Minecraft.getInstance().getEntityRenderDispatcher()
+                .getItemInHandRenderer();
+        if (!(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer renderer)) {
+            return;
+        }
+        capture(poseStack.last().pose(), () -> hands.irons_addon$renderArmWithItem(player, partialTick, pitch, hand,
+                swingProgress, stack, equipProgress, poseStack, CAPTURE, packedLight));
         draw(player, renderer, poseStack, buffers, packedLight, partialTick, scatter, Mode.HAND);
     }
 
@@ -225,7 +260,7 @@ public final class DissolveRenderer {
                         continue; // a (nearly) see-through layer
                     }
                     addCube(bilerp(pos, p, 3, cs, ct), bilerp(pos, p + 1, 3, cs, ct), bilerp(pos, p + 2, 3, cs, ct),
-                            half, multiply(colour, tint), quad);
+                            half, multiply(colour, tint), quad, edgeS, edgeT);
                     if (cubeCount >= MAX_CUBES) {
                         return;
                     }
@@ -235,10 +270,11 @@ public final class DissolveRenderer {
     }
 
     /**
-     * Adds a cube, first hiding every cube of an earlier quad within {@link #SAME_SPOT}: layers are drawn inside out
-     * (head before hat, body before armour), so the later cube is the one on the outside.
+     * Adds a cube, first hiding every cube of an earlier quad within {@link #SAME_SPOT} that this quad covers: layers
+     * are drawn inside out (head before hat, body before armour), so the later cube is the one on the outside. Only a
+     * covering quad hides: the one-pixel edge faces of a flat item lie side by side and would erase each other.
      */
-    private static void addCube(float x, float y, float z, float half, int colour, int quad) {
+    private static void addCube(float x, float y, float z, float half, int colour, int quad, float edgeS, float edgeT) {
         if (cubeCount == cubeColours.length) {
             cubes = Arrays.copyOf(cubes, cubeCount * 8);
             cubeColours = Arrays.copyOf(cubeColours, cubeCount * 2);
@@ -261,7 +297,9 @@ public final class DissolveRenderer {
                         }
                         int o = other * 4;
                         float dx = cubes[o] - x, dy = cubes[o + 1] - y, dz = cubes[o + 2] - z;
-                        if (dx * dx + dy * dy + dz * dz < SAME_SPOT * SAME_SPOT) {
+                        if (dx * dx + dy * dy + dz * dz < SAME_SPOT * SAME_SPOT && DissolveMath.covers(quadAxes,
+                                quad * 9, CAPTURE.positions, quad * 12, edgeS, edgeT, cubeQuads[other] * 9,
+                                cubes[o], cubes[o + 1], cubes[o + 2], COVER_MARGIN)) {
                             cubeColours[other] = 0;
                         }
                     }
@@ -425,9 +463,11 @@ public final class DissolveRenderer {
                 double lag = TRAIL_TICKS * Math.pow(DissolveMath.hash(i, 7), TRAIL_SKEW)
                         * (0.4 + 0.6 * DissolveMath.trailLag(cubes[c + 1], height));
                 double age = nowAge + lag;
-                x += trail.at(age, 0) - nowX;
-                y += trail.at(age, 1) - nowY;
-                z += trail.at(age, 2) - nowZ;
+                double tx = trail.at(age, 0) - nowX, ty = trail.at(age, 1) - nowY, tz = trail.at(age, 2) - nowZ;
+                double keep = DissolveMath.trailScale(Math.sqrt(tx * tx + ty * ty + tz * tz), TRAIL_REACH);
+                x += tx * keep;
+                y += ty * keep;
+                z += tz * keep;
             }
             if (scatter > 0) {
                 // Outward from the body's centre line, plus a random direction per cube.
