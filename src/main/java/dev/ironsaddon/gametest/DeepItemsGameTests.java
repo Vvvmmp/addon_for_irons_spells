@@ -1,7 +1,6 @@
 package dev.ironsaddon.gametest;
 
 import dev.ironsaddon.IronsAddon;
-import dev.ironsaddon.item.AwakenedManuscriptItem;
 import dev.ironsaddon.item.DeepCodexItem;
 import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
 import io.redspace.ironsspellbooks.api.spells.ISpellContainerMutable;
@@ -84,39 +83,6 @@ public class DeepItemsGameTests {
         helper.assertValueEqual(count(p, AddonItems.CONDENSED_ECHO.get()), 0, "only a Warden's boom");
         TestSupport.hurt(p, p.damageSources().mobAttack(warden), 1f);
         helper.assertValueEqual(count(p, AddonItems.CONDENSED_ECHO.get()), 0, "only the boom");
-        helper.succeed();
-    }
-
-    private static boolean learned(ServerPlayer p) {
-        return MagicData.getPlayerMagicData(p).getSyncedData().isSpellLearned(AddonSpells.HOLLOW_VESSEL.get());
-    }
-
-    /** Learning now goes through the choice screen's payload (ManuscriptGameTests); server-side use() teaches nothing. */
-    @GameTest(template = TestSupport.FLOOR)
-    public static void awakenedManuscriptServerUseLearnsNothing(GameTestHelper helper) {
-        ServerPlayer p = TestSupport.fakePlayer(helper);
-        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AddonItems.AWAKENED_MANUSCRIPT.get(), 2));
-        var result = p.getMainHandItem().use(helper.getLevel(), p, InteractionHand.MAIN_HAND);
-        helper.assertTrue(result.getResult().consumesAction(), "used");
-        helper.assertFalse(learned(p), "not learned");
-        helper.assertValueEqual(p.getMainHandItem().getCount(), 2, "nothing consumed");
-        helper.succeed();
-    }
-
-    /** A modified client asking Iron's Eldritch Manuscript for an addon spell is refused; Iron's own spells still work. */
-    @GameTest(template = TestSupport.FLOOR)
-    public static void eldritchManuscriptRefusesAddonSpells(GameTestHelper helper) {
-        ServerPlayer p = TestSupport.fakePlayer(helper);
-        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ItemRegistry.ELDRITCH_PAGE.get(), 2));
-        LearnSpellPacket.handle(new LearnSpellPacket(InteractionHand.MAIN_HAND, AddonSpells.HOLLOW_VESSEL.getId().toString()), TestSupport.context(p));
-        helper.assertFalse(learned(p), "addon spell refused");
-        helper.assertValueEqual(p.getMainHandItem().getCount(), 2, "no page consumed");
-
-        AbstractSpell iron = SpellRegistry.getEnabledSpells().stream()
-                .filter(spell -> spell.getSchoolType() == SchoolRegistry.ELDRITCH.get() && !AwakenedManuscriptItem.isAddonSpell(spell))
-                .findFirst().orElseThrow();
-        LearnSpellPacket.handle(new LearnSpellPacket(InteractionHand.MAIN_HAND, iron.getSpellId()), TestSupport.context(p));
-        helper.assertTrue(MagicData.getPlayerMagicData(p).getSyncedData().isSpellLearned(iron), "Iron's spell still learnable");
         helper.succeed();
     }
 

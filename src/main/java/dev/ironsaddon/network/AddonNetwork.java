@@ -8,7 +8,6 @@ public final class AddonNetwork {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar("1");
-        registrar.playToServer(LearnAddonSpellPayload.TYPE, LearnAddonSpellPayload.STREAM_CODEC, LearnAddonSpellPayload::handle);
         registrar.playToClient(PlayerStatePayload.TYPE, PlayerStatePayload.STREAM_CODEC, PlayerStatePayload::handle);
     }
 }

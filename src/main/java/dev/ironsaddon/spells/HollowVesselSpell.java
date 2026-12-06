@@ -73,7 +73,7 @@ public class HollowVesselSpell extends AbstractSpell {
         super.onCast(level, spellLevel, entity, castSource, playerMagicData);
     }
 
-    /** Only the Awakened Manuscript teaches it. */
+    /** Learned in Iron's Eldritch research tree. */
     @Override
     public boolean requiresLearning() {
         return true;

@@ -10,7 +10,7 @@ authors="Vvvmmp"
 logoFile="logo.png"
 logoBlur=false
 description='''
-Addon for Iron's Spells 'n Spellbooks. Adds the Deep Eldritch set: Deepbound regalia, the Codex of the Deep, the Echo of the Deep, the Awakened Manuscript and four eldritch spells: Hollow Vessel, Stasis Cocoon, Abyssal Discord and Umbral Siphon.
+Addon for Iron's Spells 'n Spellbooks. Adds the Deep Eldritch set: Deepbound regalia, the Codex of the Deep, the Echo of the Deep and four eldritch spells: Hollow Vessel, Stasis Cocoon, Abyssal Discord and Umbral Siphon.
 '''
 
 [[mixins]]

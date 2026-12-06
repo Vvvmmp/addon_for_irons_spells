@@ -119,16 +119,4 @@ public class RitualGameTests {
         assertCenter(helper, AddonItems.DEEPBONE_INGOT.get(), "150 since the reset");
         helper.succeed();
     }
-
-    @GameTest(template = TestSupport.FLOOR)
-    public static void ritualSidesAreOrderFree(GameTestHelper helper) {
-        ServerPlayer p = TestSupport.fakePlayer(helper);
-        Item fragment = BuiltInRegistries.ITEM.get(ResourceLocation.parse("irons_spellbooks:ancient_knowledge_fragment"));
-        helper.assertFalse(fragment == Items.AIR, "the recipe's ISS item id exists");
-        buildRitual(helper, ItemRegistry.ELDRITCH_PAGE.get(), Items.DISC_FRAGMENT_5, fragment,
-                AddonItems.CONDENSED_ECHO.get(), ItemRegistry.CINDER_ESSENCE.get());
-        kill(helper, p, 150);
-        assertCenter(helper, AddonItems.AWAKENED_MANUSCRIPT.get(), "manuscript awakened");
-        helper.succeed();
-    }
 }

@@ -135,7 +135,7 @@ public class StasisCocoonSpell extends AbstractSpell {
         Dissolution.broadcastState(serverPlayer);
     }
 
-    /** Only the Awakened Manuscript teaches it. */
+    /** Learned in Iron's Eldritch research tree. */
     @Override
     public boolean requiresLearning() {
         return true;

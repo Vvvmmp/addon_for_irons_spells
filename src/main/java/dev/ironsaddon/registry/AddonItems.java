@@ -1,7 +1,6 @@
 package dev.ironsaddon.registry;
 
 import dev.ironsaddon.IronsAddon;
-import dev.ironsaddon.item.AwakenedManuscriptItem;
 import dev.ironsaddon.item.DeepCodexItem;
 import dev.ironsaddon.item.EchoOfTheDeepAmulet;
 import dev.ironsaddon.item.DeepboundArmorItem;
@@ -32,8 +31,6 @@ public final class AddonItems {
     public static final DeferredItem<Item> CONDENSED_ECHO = ITEMS.registerSimpleItem("condensed_echo", new Item.Properties().rarity(Rarity.EPIC));
     public static final DeferredItem<Item> DEEPBOUND_WEAVE = ITEMS.registerSimpleItem("deepbound_weave", new Item.Properties().rarity(Rarity.EPIC));
     public static final DeferredItem<Item> DEEPBONE_INGOT = ITEMS.registerSimpleItem("deepbone_ingot", new Item.Properties().rarity(Rarity.EPIC).fireResistant());
-    public static final DeferredItem<AwakenedManuscriptItem> AWAKENED_MANUSCRIPT = ITEMS.register("awakened_manuscript",
-            () -> new AwakenedManuscriptItem(new Item.Properties().stacksTo(16).rarity(Rarity.EPIC)));
     public static final DeferredItem<DeepCodexItem> DEEP_CODEX = ITEMS.register("deep_codex", DeepCodexItem::new);
     public static final ResourceKey<UpgradeOrbType> ELDRITCH_POWER_ORB = ResourceKey.create(UpgradeOrbTypeRegistry.UPGRADE_ORB_REGISTRY_KEY, IronsAddon.id("eldritch_power"));
     public static final DeferredItem<UpgradeOrbItem> CORRUPTED_UPGRADE_ORB = ITEMS.register("corrupted_upgrade_orb",
@@ -62,7 +59,6 @@ public final class AddonItems {
             event.accept(CONDENSED_ECHO.get());
             event.accept(DEEPBOUND_WEAVE.get());
             event.accept(DEEPBONE_INGOT.get());
-            event.accept(AWAKENED_MANUSCRIPT.get());
             event.accept(CORRUPTED_UPGRADE_ORB.get());
         }
     }
