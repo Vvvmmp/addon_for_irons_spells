@@ -74,8 +74,10 @@ public final class Dissolution {
         return wearsTalisman(player) && player.level().getGameTime() >= player.getData(AddonAttachments.REVEALED_UNTIL);
     }
 
+    /** Restarts the reveal timer; a longer reveal already running (a lasting poison) is kept. */
     public static void reveal(Player player) {
-        player.setData(AddonAttachments.REVEALED_UNTIL, player.level().getGameTime() + REVEAL_TICKS);
+        long until = player.level().getGameTime() + REVEAL_TICKS;
+        player.setData(AddonAttachments.REVEALED_UNTIL, Math.max(player.getData(AddonAttachments.REVEALED_UNTIL), until));
     }
 
     public static void onPlayerTick(PlayerTickEvent.Post event) {
@@ -194,7 +196,7 @@ public final class Dissolution {
     /** Revealed in the air: drop straight down to the landing spot (if any) with a stream of souls, no fall damage. */
     private static void land(Player player) {
         Vec3 from = player.position();
-        DissolvedLanding.find(player.level(), from).ifPresent(to -> {
+        DissolvedLanding.find(player).ifPresent(to -> {
             player.teleportTo(to.x, to.y, to.z);
             if (player.level() instanceof ServerLevel level) {
                 double step = Math.max(0.5, (from.y - to.y) / 40);

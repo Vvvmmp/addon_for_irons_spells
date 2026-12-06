@@ -160,6 +160,28 @@ public class DissolutionFlightGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = TestSupport.FLOOR, batch = "dissolution_landsBesideAStepNotInIt")
+    public static void landsBesideAStepNotInIt(GameTestHelper helper) {
+        helper.setBlock(new BlockPos(2, 1, 2), Blocks.STONE);
+        clearColumn(helper, 2, 8);
+        for (int y = 1; y <= 4; y++) {
+            helper.setBlock(new BlockPos(3, y, 2), Blocks.STONE);
+        }
+        for (int y = 5; y <= 8; y++) {
+            helper.setBlock(new BlockPos(3, y, 2), Blocks.AIR);
+        }
+        ServerPlayer p = dissolved(helper);
+        Vec3 air = helper.absoluteVec(new Vec3(2.9, 7, 2.5)); // the hitbox reaches into column 3
+        p.moveTo(air.x, air.y, air.z);
+        p.getAbilities().flying = true;
+        Dissolution.reveal(p);
+        TestSupport.tick(p, 1);
+        double stepTop = helper.absolutePos(new BlockPos(3, 4, 2)).getY() + 1;
+        helper.assertTrue(Math.abs(p.getY() - stepTop) < 0.01, "on the step: y " + p.getY() + " step " + stepTop);
+        helper.assertTrue(helper.getLevel().noCollision(p), "not inside a block");
+        helper.succeed();
+    }
+
     @GameTest(template = TestSupport.FLOOR, batch = "dissolution_noLandingOverVoid")
     public static void noLandingOverVoid(GameTestHelper helper) {
         BlockPos top = helper.absolutePos(new BlockPos(2, 6, 2));

@@ -2,6 +2,8 @@ package dev.ironsaddon.gametest;
 
 import dev.ironsaddon.IronsAddon;
 import dev.ironsaddon.deep.Dissolution;
+import net.minecraft.nbt.CompoundTag;
+import dev.ironsaddon.registry.AddonAttachments;
 import dev.ironsaddon.registry.AddonItems;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import io.redspace.ironsspellbooks.api.events.SpellOnCastEvent;
@@ -129,6 +131,31 @@ public class DissolutionGameTests {
         TestSupport.tick(p, 1);
         helper.assertFalse(Dissolution.isDissolved(p), "carried, not worn");
         helper.assertFalse(p.getAttribute(NeoForgeMod.CREATIVE_FLIGHT).hasModifier(Dissolution.FLIGHT_ID), "no flight");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.FLOOR)
+    public static void revealNeverShortens(GameTestHelper helper) {
+        ServerPlayer p = dissolved(helper);
+        long now = p.level().getGameTime();
+        p.setData(AddonAttachments.REVEALED_UNTIL, now + 600);
+        Dissolution.reveal(p);
+        helper.assertTrue(p.getData(AddonAttachments.REVEALED_UNTIL) == now + 600, "a long reveal is kept");
+        p.setData(AddonAttachments.REVEALED_UNTIL, now + 10);
+        Dissolution.reveal(p);
+        helper.assertTrue(p.getData(AddonAttachments.REVEALED_UNTIL) == now + Dissolution.REVEAL_TICKS, "a short one restarts");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.FLOOR)
+    public static void revealSurvivesRelog(GameTestHelper helper) {
+        ServerPlayer p = dissolved(helper);
+        Dissolution.reveal(p);
+        long until = p.getData(AddonAttachments.REVEALED_UNTIL);
+        ServerPlayer loaded = TestSupport.fakePlayer(helper);
+        loaded.load(p.saveWithoutId(new CompoundTag()));
+        helper.assertTrue(loaded.getData(AddonAttachments.REVEALED_UNTIL) == until,
+                "saved reveal: " + loaded.getData(AddonAttachments.REVEALED_UNTIL));
         helper.succeed();
     }
 
