@@ -6,11 +6,12 @@ import dev.ironsaddon.deep.LegacyCleanup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import dev.ironsaddon.deep.Dissolution;
+import dev.ironsaddon.registry.AddonAttachments;
+import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -166,6 +167,109 @@ public class DissolutionFlightGameTests {
             helper.getLevel().setBlock(new BlockPos(top.getX(), y, top.getZ()), Blocks.AIR.defaultBlockState(), 2);
         }
         helper.assertTrue(DissolvedLanding.find(helper.getLevel(), Vec3.atBottomCenterOf(top)).isEmpty(), "no landing over the void");
+        helper.succeed();
+    }
+
+    /** A dissolved player flying 4 blocks above the stone at relative (2, 1, 2); returns the floor top. */
+    private static double flyingAboveFloor(GameTestHelper helper, ServerPlayer p) {
+        helper.setBlock(new BlockPos(2, 1, 2), Blocks.STONE);
+        clearColumn(helper, 2, 8);
+        double floorTop = helper.absolutePos(new BlockPos(2, 1, 2)).getY() + 1;
+        Vec3 air = helper.absoluteVec(new Vec3(2.5, 6, 2.5));
+        p.moveTo(air.x, air.y, air.z);
+        p.getAbilities().flying = true;
+        p.fallDistance = 3;
+        return floorTop;
+    }
+
+    @GameTest(template = TestSupport.FLOOR, batch = "dissolution_unequipInAirLands")
+    public static void unequipInAirLands(GameTestHelper helper) {
+        ServerPlayer p = dissolved(helper);
+        double floorTop = flyingAboveFloor(helper, p);
+        TestSupport.equipCurio(p, "necklace", ItemStack.EMPTY);
+        TestSupport.tick(p, 1);
+        helper.assertTrue(Math.abs(p.getY() - floorTop) < 0.01, "landed: y " + p.getY() + " floor " + floorTop);
+        helper.assertFalse(p.getAbilities().flying, "still flying");
+        helper.assertTrue(p.fallDistance == 0, "fall distance " + p.fallDistance);
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.FLOOR, batch = "dissolution_reequipDuringRevealKeepsTimer", timeoutTicks = 200)
+    public static void reequipDuringRevealKeepsTimer(GameTestHelper helper) {
+        ServerPlayer p = dissolved(helper);
+        double floorTop = flyingAboveFloor(helper, p);
+        Dissolution.reveal(p);
+        TestSupport.tick(p, 1);
+        helper.assertTrue(Math.abs(p.getY() - floorTop) < 0.01, "landed on reveal: y " + p.getY());
+        long until = p.getData(AddonAttachments.REVEALED_UNTIL);
+        TestSupport.equipCurio(p, "necklace", ItemStack.EMPTY);
+        TestSupport.tick(p, 1);
+        TestSupport.equipTalisman(p);
+        helper.assertTrue(p.getData(AddonAttachments.REVEALED_UNTIL) == until, "timer unchanged");
+        helper.assertFalse(Dissolution.isDissolved(p), "still revealed");
+        helper.assertTrue(Math.abs(p.getY() - floorTop) < 0.01, "not moved again: y " + p.getY());
+        helper.runAfterDelay(Dissolution.REVEAL_TICKS + 1, () -> {
+            TestSupport.tick(p, 1);
+            helper.assertTrue(Dissolution.isDissolved(p), "dissolved after the deadline");
+            helper.assertTrue(Math.abs(p.getY() - floorTop) < 0.01, "not moved later: y " + p.getY());
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TestSupport.FLOOR, batch = "dissolution_respawnClean")
+    public static void respawnClean(GameTestHelper helper) {
+        ServerPlayer old = dissolved(helper);
+        old.getAbilities().flying = true;
+        // A real death drops the curios before the respawn copy (restoreFrom copies the Curios inventory as-is).
+        TestSupport.equipCurio(old, "necklace", ItemStack.EMPTY);
+        ServerPlayer fresh = TestSupport.fakePlayer(helper);
+        fresh.restoreFrom(old, false);
+        TestSupport.tick(fresh, 1);
+        helper.assertFalse(fresh.getAttribute(NeoForgeMod.CREATIVE_FLIGHT).hasModifier(Dissolution.FLIGHT_ID), "flight modifier");
+        helper.assertFalse(fresh.getAttribute(AttributeRegistry.MAX_MANA).hasModifier(Dissolution.MANA_CAP_ID), "mana cap");
+        helper.assertFalse(fresh.getAttribute(AttributeRegistry.MANA_REGEN).hasModifier(Dissolution.REGEN_ID), "regen");
+        helper.assertTrue(fresh.getAbilities().getFlyingSpeed() == 0.05f, "fly speed " + fresh.getAbilities().getFlyingSpeed());
+        helper.assertFalse(fresh.getAbilities().flying, "flying after respawn");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.FLOOR, batch = "dissolution_gameModeSwitch", timeoutTicks = 200)
+    public static void gameModeSwitch(GameTestHelper helper) {
+        ServerPlayer p = dissolved(helper);
+        TestSupport.tick(p, 1);
+        helper.assertTrue(p.mayFly(), "survival dissolved may fly");
+        flyingAboveFloor(helper, p);
+        p.setGameMode(GameType.CREATIVE);
+        Dissolution.reveal(p);
+        TestSupport.tick(p, 1);
+        p.setGameMode(GameType.SURVIVAL);
+        TestSupport.tick(p, 1);
+        helper.assertFalse(p.mayFly(), "may fly in survival while revealed");
+        helper.assertFalse(p.getAbilities().flying, "flying in survival while revealed");
+        helper.runAfterDelay(Dissolution.REVEAL_TICKS + 1, () -> {
+            TestSupport.tick(p, 1);
+            helper.assertTrue(p.mayFly(), "may fly once dissolved again");
+            helper.assertTrue(p.getAbilities().getFlyingSpeed() == Dissolution.FLY_SPEED, "fly speed " + p.getAbilities().getFlyingSpeed());
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TestSupport.FLOOR, batch = "dissolution_loginSanitises")
+    public static void loginSanitises(GameTestHelper helper) {
+        ServerPlayer p = TestSupport.fakePlayer(helper);
+        p.getAbilities().flying = true;
+        p.getAbilities().setFlyingSpeed(Dissolution.FLY_SPEED);
+        Dissolution.onLoggedIn(new PlayerEvent.PlayerLoggedInEvent(p));
+        helper.assertFalse(p.getAbilities().flying, "flying without the talisman");
+        helper.assertTrue(p.getAbilities().getFlyingSpeed() == 0.05f, "fly speed " + p.getAbilities().getFlyingSpeed());
+
+        ServerPlayer creative = TestSupport.fakePlayer(helper);
+        creative.setGameMode(GameType.CREATIVE);
+        creative.getAbilities().flying = true;
+        creative.getAbilities().setFlyingSpeed(Dissolution.FLY_SPEED);
+        Dissolution.onLoggedIn(new PlayerEvent.PlayerLoggedInEvent(creative));
+        helper.assertTrue(creative.getAbilities().flying, "creative keeps flying");
+        helper.assertTrue(creative.getAbilities().getFlyingSpeed() == 0.05f, "creative fly speed " + creative.getAbilities().getFlyingSpeed());
         helper.succeed();
     }
 }

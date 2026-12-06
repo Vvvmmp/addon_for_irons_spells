@@ -56,6 +56,8 @@ public final class Dissolution {
     /** 60% of creative flight. */
     public static final float FLY_SPEED = 0.03f;
     private static final float DEFAULT_FLY_SPEED = 0.05f;
+    /** How often the state is re-sent even without a change. */
+    private static final int RESYNC_TICKS = 100;
     public static final TagKey<DamageType> PIERCES = TagKey.create(Registries.DAMAGE_TYPE, IronsAddon.id("pierces_dissolution"));
 
     private Dissolution() {
@@ -96,6 +98,8 @@ public final class Dissolution {
             if (player instanceof ServerPlayer serverPlayer) {
                 broadcastState(serverPlayer);
             }
+        } else if (player.tickCount % RESYNC_TICKS == 0 && player instanceof ServerPlayer serverPlayer) {
+            broadcastState(serverPlayer); // a missed packet must not leave anyone drawn as cubes
         }
         AttributeInstance maxMana = player.getAttribute(AttributeRegistry.MAX_MANA);
         AttributeInstance regen = player.getAttribute(AttributeRegistry.MANA_REGEN);
@@ -210,6 +214,39 @@ public final class Dissolution {
     /** Sends the player's state to the player and to everyone tracking them. */
     public static void broadcastState(ServerPlayer player) {
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, state(player));
+    }
+
+    /**
+     * Fly speed and {@code abilities.flying} are saved with the player, the flight modifier is not: a player who logs in
+     * without Dissolution (talisman lost offline, a crash while dissolved) gets the default speed and, with no other
+     * flight source, stops flying.
+     */
+    public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        if (!isDissolved(player)) {
+            if (player.getAbilities().getFlyingSpeed() == FLY_SPEED) {
+                player.getAbilities().setFlyingSpeed(DEFAULT_FLY_SPEED);
+            }
+            if (!player.mayFly()) {
+                player.getAbilities().flying = false;
+            }
+            player.onUpdateAbilities();
+        }
+        broadcastState(player);
+    }
+
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            broadcastState(player);
+        }
+    }
+
+    public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            broadcastState(player);
+        }
     }
 
     public static void onStartTracking(PlayerEvent.StartTracking event) {

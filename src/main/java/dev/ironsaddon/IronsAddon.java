@@ -31,6 +31,9 @@ public class IronsAddon {
         gameBus.addListener(Dissolution::onEffectAdded);
         gameBus.addListener(Dissolution::onStartTracking);
         gameBus.addListener(Dissolution::onChangeTarget);
+        gameBus.addListener(Dissolution::onLoggedIn);
+        gameBus.addListener(Dissolution::onRespawn);
+        gameBus.addListener(Dissolution::onChangedDimension);
         gameBus.addListener(LegacyCleanup::onLoggedIn);
     }
 

@@ -243,4 +243,13 @@ public class DissolutionGameTests {
         helper.assertTrue(p.isPushable(), "pushable while revealed");
         helper.succeed();
     }
+
+    @GameTest(template = TestSupport.FLOOR)
+    public static void stateMatchesServer(GameTestHelper helper) {
+        ServerPlayer p = dissolved(helper);
+        helper.assertTrue(Dissolution.state(p).dissolved() == Dissolution.isDissolved(p), "dissolved state");
+        Dissolution.reveal(p);
+        helper.assertTrue(Dissolution.state(p).dissolved() == Dissolution.isDissolved(p), "revealed state");
+        helper.succeed();
+    }
 }
