@@ -6,6 +6,9 @@
   "mixins": [
     "LivingEntityPushMixin"
   ],
+  "client": [
+    "client.PlayerRendererMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

@@ -199,8 +199,8 @@ public final class DissolveRenderer {
                 continue;
             }
             quadFrame(quad, pos, p, edgeS, edgeT);
-            int cellsS = Mth.clamp(Math.round(edgeS / CUBE_SIZE), 1, MAX_CELLS_PER_EDGE);
-            int cellsT = Mth.clamp(Math.round(edgeT / CUBE_SIZE), 1, MAX_CELLS_PER_EDGE);
+            int cellsS = cells(edgeS);
+            int cellsT = cells(edgeT);
             float half = 0.5f * CUBE_FILL * Math.min(edgeS / cellsS, edgeT / cellsT);
             int tint = q.colours[quad];
             for (int j = 0; j < cellsT; j++) {
@@ -313,6 +313,16 @@ public final class DissolveRenderer {
         quadAxes[a + 6] = nx / n;
         quadAxes[a + 7] = ny / n;
         quadAxes[a + 8] = nz / n;
+    }
+
+    /**
+     * Cells along an edge. The player model is scaled by 0.9375, so an 8-pixel edge (the head, the body's width) is
+     * exactly 7.5 cells; the capture's round trip through the pose adds float noise that moves with the camera, and a
+     * plain round would flip between 7 and 8 from frame to frame, rebuilding the whole face. The bias rounds .5 up
+     * every time.
+     */
+    private static int cells(float edge) {
+        return Mth.clamp(Math.round(edge / CUBE_SIZE + 0.01f), 1, MAX_CELLS_PER_EDGE);
     }
 
     private static int cell(float v) {
