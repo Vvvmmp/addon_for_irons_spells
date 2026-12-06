@@ -1,7 +1,6 @@
 package dev.ironsaddon.registry;
 
 import dev.ironsaddon.IronsAddon;
-import dev.ironsaddon.burrow.Burrow;
 import dev.ironsaddon.cocoon.Cocoon;
 import dev.ironsaddon.ritual.RitualHandler;
 import com.mojang.serialization.Codec;
@@ -55,9 +54,6 @@ public final class AddonAttachments {
     public static final Supplier<AttachmentType<Boolean>> MADNESS_COOLDOWN_PENDING = ATTACHMENTS.register("madness_cooldown_pending",
             () -> AttachmentType.builder(() -> false).build());
 
-    /** Deep Burrow: the live dive. Present = burrowed. Not saved: a logout ends the dive first. */
-    public static final Supplier<AttachmentType<Burrow.BurrowState>> BURROW = ATTACHMENTS.register("burrow",
-            () -> AttachmentType.builder(() -> new Burrow.BurrowState(0, Vec3.ZERO, 1, 0, false)).build());
 
     private AddonAttachments() {
     }

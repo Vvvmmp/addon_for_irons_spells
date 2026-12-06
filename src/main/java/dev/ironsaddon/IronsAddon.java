@@ -1,7 +1,7 @@
 package dev.ironsaddon;
 
 import com.mojang.logging.LogUtils;
-import dev.ironsaddon.burrow.Burrow;
+import dev.ironsaddon.deep.LegacyCleanup;
 import dev.ironsaddon.cocoon.Cocoon;
 import dev.ironsaddon.deep.AmuletEffects;
 import dev.ironsaddon.deep.DeepboundSet;
@@ -72,14 +72,7 @@ public class IronsAddon {
         gameBus.addListener(Madness::onDamagePost);
         gameBus.addListener(Madness::onDeath);
         gameBus.addListener(UmbralSiphonEntity::onVisibility);
-        gameBus.addListener(Burrow::onPlayerTick);
-        gameBus.addListener(Burrow::onIncomingDamage);
-        // After ISS's death handling, so a cocoon released by the death still finds the burrow entry.
-        gameBus.addListener(EventPriority.LOWEST, Burrow::onDeath);
-        gameBus.addListener(Burrow::onLoggedOut);
-        gameBus.addListener(Burrow::onLoggedIn);
-        gameBus.addListener(Burrow::onPreCast);
-        gameBus.addListener(Burrow::onChangedDimension);
+        gameBus.addListener(LegacyCleanup::onLoggedIn);
     }
 
     public static ResourceLocation id(String path) {

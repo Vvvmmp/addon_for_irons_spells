@@ -2,7 +2,6 @@ package dev.ironsaddon.registry;
 
 import dev.ironsaddon.IronsAddon;
 import dev.ironsaddon.spells.AbyssalDiscordSpell;
-import dev.ironsaddon.spells.DeepBurrowSpell;
 import dev.ironsaddon.spells.HollowVesselSpell;
 import dev.ironsaddon.spells.StasisCocoonSpell;
 import dev.ironsaddon.spells.UmbralSiphonSpell;
@@ -19,7 +18,6 @@ public final class AddonSpells {
 
     public static final DeferredHolder<AbstractSpell, AbyssalDiscordSpell> ABYSSAL_DISCORD = SPELLS.register("abyssal_discord", AbyssalDiscordSpell::new);
     public static final DeferredHolder<AbstractSpell, UmbralSiphonSpell> UMBRAL_SIPHON = SPELLS.register("umbral_siphon", UmbralSiphonSpell::new);
-    public static final DeferredHolder<AbstractSpell, DeepBurrowSpell> DEEP_BURROW = SPELLS.register("deep_burrow", DeepBurrowSpell::new);
 
     private AddonSpells() {
     }

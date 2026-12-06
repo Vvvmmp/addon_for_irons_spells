@@ -41,7 +41,5 @@ public class IronsAddonClient {
         gameBus.addListener(ClientRender::onLoggingOut);
         gameBus.addListener(ClientRender::onRenderFog);
         gameBus.addListener(ClientRender::onFogColor);
-        gameBus.addListener(ClientRender::onBlockScreenEffect);
-        gameBus.addListener(ClientRender::onRenderGuiLayer);
     }
 }

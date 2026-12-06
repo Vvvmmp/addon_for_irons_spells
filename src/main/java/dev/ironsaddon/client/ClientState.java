@@ -13,7 +13,7 @@ public final class ClientState {
     }
 
     public static void update(PlayerStatePayload state) {
-        if (state.dissolved() || state.burrowed() || state.carrying()) {
+        if (state.dissolved() || state.carrying()) {
             STATES.put(state.entityId(), state);
         } else {
             STATES.remove(state.entityId());
@@ -23,11 +23,6 @@ public final class ClientState {
     public static boolean isDissolved(int entityId) {
         PlayerStatePayload state = STATES.get(entityId);
         return state != null && state.dissolved();
-    }
-
-    public static boolean isBurrowed(int entityId) {
-        PlayerStatePayload state = STATES.get(entityId);
-        return state != null && state.burrowed();
     }
 
     public static boolean isCarrying(int entityId) {

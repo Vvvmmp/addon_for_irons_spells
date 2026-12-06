@@ -1,6 +1,5 @@
 package dev.ironsaddon.registry;
 
-import dev.ironsaddon.burrow.Burrow;
 import dev.ironsaddon.IronsAddon;
 import dev.ironsaddon.discord.Madness;
 import dev.ironsaddon.entity.HollowVesselEntity;
@@ -42,7 +41,7 @@ public final class AddonEntities {
      * </ul>
      */
     public static void onChangeTarget(LivingChangeTargetEvent event) {
-        if (Madness.refusesTarget(event) || UmbralSiphonEntity.refusesTarget(event) || Burrow.refusesTarget(event)) {
+        if (Madness.refusesTarget(event) || UmbralSiphonEntity.refusesTarget(event)) {
             event.setCanceled(true);
             return;
         }

@@ -1,7 +1,6 @@
 package dev.ironsaddon.spells;
 
 import dev.ironsaddon.IronsAddon;
-import dev.ironsaddon.burrow.Burrow;
 import dev.ironsaddon.cocoon.Cocoon;
 import dev.ironsaddon.cocoon.CocoonCastData;
 import dev.ironsaddon.deep.Dissolution;
@@ -76,11 +75,6 @@ public class StasisCocoonSpell extends AbstractSpell {
         }
         if (playerMagicData.getPlayerRecasts().hasRecastForSpell(this)) {
             return true; // the recast releases the carried mob: no target needed
-        }
-        if (Burrow.isBurrowed(player)) {
-            // No aiming through the rock (the burrow's pre-cast refusal comes only after this check).
-            player.displayClientMessage(Component.translatable("message.irons_addon.burrow_no_cast").withStyle(ChatFormatting.RED), true);
-            return false;
         }
         Optional<Mob> target = Cocoon.target(player, RANGE);
         if (target.isEmpty()) {

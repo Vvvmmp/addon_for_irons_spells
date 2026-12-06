@@ -2,6 +2,9 @@ package dev.ironsaddon.gametest;
 
 import dev.ironsaddon.IronsAddon;
 import dev.ironsaddon.deep.DissolvedLanding;
+import dev.ironsaddon.deep.LegacyCleanup;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import dev.ironsaddon.deep.Dissolution;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -45,6 +48,20 @@ public class DissolutionFlightGameTests {
         helper.assertTrue(p.getAttributeValue(NeoForgeMod.CREATIVE_FLIGHT) > 0, "creative flight attribute");
         helper.assertTrue(p.mayFly(), "may fly");
         helper.assertTrue(p.getAbilities().getFlyingSpeed() == Dissolution.FLY_SPEED, "fly speed " + p.getAbilities().getFlyingSpeed());
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.FLOOR, batch = "dissolution_legacyBurrowFlightRemovedOnLogin")
+    public static void legacyBurrowFlightRemovedOnLogin(GameTestHelper helper) {
+        ServerPlayer p = TestSupport.fakePlayer(helper);
+        p.getAttribute(NeoForgeMod.CREATIVE_FLIGHT).addTransientModifier(
+                new AttributeModifier(LegacyCleanup.BURROW_FLIGHT_ID, 1, AttributeModifier.Operation.ADD_VALUE));
+        p.getAbilities().flying = true;
+        helper.assertTrue(p.mayFly(), "setup: legacy modifier gives flight");
+        LegacyCleanup.onLoggedIn(new PlayerEvent.PlayerLoggedInEvent(p));
+        helper.assertFalse(p.getAttribute(NeoForgeMod.CREATIVE_FLIGHT).hasModifier(LegacyCleanup.BURROW_FLIGHT_ID), "modifier removed");
+        helper.assertFalse(p.mayFly(), "may fly after login cleanup");
+        helper.assertFalse(p.getAbilities().flying, "still flying after login cleanup");
         helper.succeed();
     }
 

@@ -3,7 +3,6 @@ package dev.ironsaddon.cocoon;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.ironsaddon.IronsAddon;
-import dev.ironsaddon.burrow.Burrow;
 import dev.ironsaddon.deep.Allies;
 import dev.ironsaddon.mixin.CreeperAccessor;
 import dev.ironsaddon.registry.AddonAttachments;
@@ -302,7 +301,7 @@ public final class Cocoon {
         } else {
             preferred = origin.subtract(Vec3.directionFromRotation(0, player.getYRot()).scale(BEHIND));
         }
-        Vec3 spot = safeSpot(level, entity, preferred, Burrow.entry(player).orElse(null), origin);
+        Vec3 spot = safeSpot(level, entity, preferred, origin);
         entity.moveTo(spot.x, spot.y, spot.z, entity.getYRot(), entity.getXRot());
         entity.setDeltaMovement(Vec3.ZERO);
         entity.resetFallDistance();
@@ -334,10 +333,9 @@ public final class Cocoon {
 
     /**
      * Where {@code mob} can appear near {@code preferred}: {@code preferred} itself, else the nearest block position within
-     * 5 blocks where its bounding box hits nothing solid, else {@code burrowEntry} (Deep Burrow's entry point, when
-     * released underground; null if none), else {@code playerPos}.
+     * 5 blocks where its bounding box hits nothing solid, else {@code playerPos}.
      */
-    public static Vec3 safeSpot(ServerLevel level, Entity mob, Vec3 preferred, @Nullable Vec3 burrowEntry, Vec3 playerPos) {
+    public static Vec3 safeSpot(ServerLevel level, Entity mob, Vec3 preferred, Vec3 playerPos) {
         if (fits(level, mob, preferred)) {
             return preferred;
         }
@@ -359,7 +357,7 @@ public final class Cocoon {
         if (best != null) {
             return best;
         }
-        return burrowEntry != null ? burrowEntry : playerPos;
+        return playerPos;
     }
 
     private static boolean fits(ServerLevel level, Entity mob, Vec3 feet) {
@@ -405,8 +403,7 @@ public final class Cocoon {
 
     /** One hit of a quarter of the player's max health or more (after armour) shakes the cocoon loose. */
     public static void onDamagePost(LivingDamageEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer player && event.getNewDamage() >= player.getMaxHealth() * 0.25f
-                && !Burrow.isEjectPenalty(event.getSource())) {
+        if (event.getEntity() instanceof ServerPlayer player && event.getNewDamage() >= player.getMaxHealth() * 0.25f) {
             drop(player, Reason.BIG_HIT);
         }
     }

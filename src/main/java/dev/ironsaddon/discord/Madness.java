@@ -431,7 +431,7 @@ public final class Madness {
      * Spell damage (AoE zones and spell projectiles included, also the own burst) and other go-betweens do not.
      */
     private static boolean isDirectCasterHit(DamageSource source, @Nullable UUID casterId) {
-        // Deep Burrow's surfacing push (sonic boom) is the caster's spell too.
+        // A sonic boom push is the caster's spell too.
         if (casterId == null || source instanceof SpellDamageSource || source.is(DamageTypes.SONIC_BOOM) || !(source.getEntity() instanceof Player player)
                 || !player.getUUID().equals(casterId)) {
             return false;

@@ -29,9 +29,5 @@
   "spell.irons_addon.umbral_siphon": "Umbral Siphon",
   "spell.irons_addon.umbral_siphon.guide": "Drinks the light around you and turns it into mana over a few seconds: the brighter the place and the more torches, lanterns and lava nearby, the more you gain. A dark cave returns little. The drained spot leaves a zone of deep darkness where creatures only notice you up close and the Deepbound set counts as in the dark. Light drunk once stays scorched for a while.",
   "entity.irons_addon.umbral_siphon": "Umbral Siphon",
-  "spell.irons_addon.deep_burrow": "Deep Burrow",
-  "spell.irons_addon.deep_burrow.guide": "Sink into the stone or earth under your feet and move through it like the Warden: fly in any direction, slowly, while mana drains. Obsidian, bedrock, containers, fluids and building blocks stay solid. Leaving into open air sends out a sonic push. Cast again to cancel: deep in rock you are pushed into a nearby cave or carve a small pocket, at a mana cost. Running out of mana underground throws you out, hurt and weakened.",
-  "message.irons_addon.burrow_refused": "You must stand on stone or earth",
-  "message.irons_addon.burrow_no_cast": "You cannot cast spells from inside the rock",
   "ui.irons_addon.upkeep": "Upkeep: %s mana/s"
 }

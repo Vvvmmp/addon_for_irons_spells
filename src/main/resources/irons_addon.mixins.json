@@ -4,11 +4,11 @@
   "package": "dev.ironsaddon.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "AbstractSpellMixin", "BlockStateCollisionMixin", "CreeperAccessor", "LearnSpellPacketAccessor",
-    "LearnSpellPacketMixin", "LivingEntityAccessor", "MeleeAttackGoalAccessor", "PlayerFlyingSpeedMixin"
+    "AbstractSpellMixin", "CreeperAccessor", "LearnSpellPacketAccessor",
+    "LearnSpellPacketMixin", "LivingEntityAccessor", "MeleeAttackGoalAccessor"
   ],
   "client": [
-    "EldritchResearchScreenMixin", "LocalPlayerBurrowFlightMixin"
+    "EldritchResearchScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

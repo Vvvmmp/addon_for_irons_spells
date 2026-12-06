@@ -1,7 +1,6 @@
 package dev.ironsaddon.deep;
 
 import dev.ironsaddon.IronsAddon;
-import dev.ironsaddon.burrow.Burrow;
 import dev.ironsaddon.cocoon.Cocoon;
 import dev.ironsaddon.entity.HollowVesselEntity;
 import dev.ironsaddon.network.PlayerStatePayload;
@@ -117,8 +116,7 @@ public final class Dissolution {
             if (!flight.hasModifier(FLIGHT_ID)) {
                 flight.addTransientModifier(new AttributeModifier(FLIGHT_ID, 1, AttributeModifier.Operation.ADD_VALUE));
             }
-            // While burrowed the dive's own (slower) speed wins.
-            if (!gameModeFlight && !Burrow.isBurrowed(player) && player.getAbilities().getFlyingSpeed() != FLY_SPEED) {
+            if (!gameModeFlight && player.getAbilities().getFlyingSpeed() != FLY_SPEED) {
                 player.getAbilities().setFlyingSpeed(FLY_SPEED);
                 player.onUpdateAbilities();
             }
@@ -151,7 +149,7 @@ public final class Dissolution {
 
     /** The one place that computes the client-visible state. */
     public static PlayerStatePayload state(Player player) {
-        return new PlayerStatePayload(player.getId(), isDissolved(player), Burrow.isBurrowed(player), Cocoon.isCarrying(player));
+        return new PlayerStatePayload(player.getId(), isDissolved(player), Cocoon.isCarrying(player));
     }
 
     /** Sends the player's state to the player and to everyone tracking them. */
