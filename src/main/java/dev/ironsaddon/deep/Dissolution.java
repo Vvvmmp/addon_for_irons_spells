@@ -1,0 +1,234 @@
+package dev.ironsaddon.deep;
+
+import dev.ironsaddon.IronsAddon;
+import dev.ironsaddon.burrow.Burrow;
+import dev.ironsaddon.cocoon.Cocoon;
+import dev.ironsaddon.entity.HollowVesselEntity;
+import dev.ironsaddon.network.PlayerStatePayload;
+import dev.ironsaddon.registry.AddonAttachments;
+import dev.ironsaddon.registry.AddonSpells;
+import io.redspace.ironsspellbooks.api.events.SpellOnCastEvent;
+import io.redspace.ironsspellbooks.api.magic.MagicData;
+import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
+import io.redspace.ironsspellbooks.entity.mobs.IMagicSummon;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForgeMod;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+import javax.annotation.Nullable;
+
+/**
+ * Dissolution, the full Deepbound set's passive: the wearer is untouchable by everything but the void, /kill and hunger,
+ * at the price of max mana capped at {@link #MANA_CAP} and half mana regeneration. Harming anything (also through
+ * summons, pets, lingering spells and projectiles) or casting a spell other than Hollow Vessel reveals the wearer for
+ * {@link #REVEAL_TICKS} ticks: full mana pool, but mortal. While dissolved the wearer flies (slower than creative) and
+ * is drawn as a particle cloud; revealed in the air, the wearer drops straight onto the ground below.
+ */
+public final class Dissolution {
+    public static final int REVEAL_TICKS = 80;
+    public static final double MANA_CAP = 400;
+    public static final ResourceLocation MANA_CAP_ID = IronsAddon.id("dissolution_cap");
+    public static final ResourceLocation REGEN_ID = IronsAddon.id("dissolution_regen");
+    public static final ResourceLocation FLIGHT_ID = IronsAddon.id("dissolution_flight");
+    /** 60% of creative flight. */
+    public static final float FLY_SPEED = 0.03f;
+    private static final float DEFAULT_FLY_SPEED = 0.05f;
+    public static final TagKey<DamageType> PIERCES = TagKey.create(Registries.DAMAGE_TYPE, IronsAddon.id("pierces_dissolution"));
+
+    private Dissolution() {
+    }
+
+    public static boolean isDissolved(Player player) {
+        return DeepboundSet.hasFullSet(player) && player.level().getGameTime() >= player.getData(AddonAttachments.REVEALED_UNTIL);
+    }
+
+    public static void reveal(Player player) {
+        player.setData(AddonAttachments.REVEALED_UNTIL, player.level().getGameTime() + REVEAL_TICKS);
+    }
+
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
+        if (player.level().isClientSide) {
+            return;
+        }
+        boolean dissolved = isDissolved(player);
+        updateFlight(player, dissolved);
+        boolean wasDissolved = player.getData(AddonAttachments.WAS_DISSOLVED);
+        if (wasDissolved != dissolved) {
+            player.setData(AddonAttachments.WAS_DISSOLVED, dissolved);
+            // Creative, spectator (or any other) flight keeps the player in the air: only a player left without flight lands.
+            if (wasDissolved && !player.onGround() && !player.mayFly()) {
+                land(player);
+            }
+            if (player instanceof ServerPlayer serverPlayer) {
+                broadcastState(serverPlayer);
+            }
+        }
+        AttributeInstance maxMana = player.getAttribute(AttributeRegistry.MAX_MANA);
+        AttributeInstance regen = player.getAttribute(AttributeRegistry.MANA_REGEN);
+        if (maxMana == null || regen == null) {
+            return;
+        }
+        if (!dissolved) {
+            maxMana.removeModifier(MANA_CAP_ID);
+            regen.removeModifier(REGEN_ID);
+            return;
+        }
+        capMana(maxMana);
+        if (!regen.hasModifier(REGEN_ID)) {
+            regen.addTransientModifier(new AttributeModifier(REGEN_ID, -0.5, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+        MagicData magic = MagicData.getPlayerMagicData(player);
+        if (magic.getMana() > MANA_CAP) {
+            magic.setMana((float) MANA_CAP);
+        }
+    }
+
+    /**
+     * Dissolution's own CREATIVE_FLIGHT modifier. Removing it ends flying only when no other source (creative, spectator,
+     * another modifier) still grants flight.
+     */
+    private static void updateFlight(Player player, boolean dissolved) {
+        AttributeInstance flight = player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT);
+        if (flight == null) {
+            return;
+        }
+        boolean gameModeFlight = player.isCreative() || player.isSpectator();
+        if (dissolved) {
+            if (!flight.hasModifier(FLIGHT_ID)) {
+                flight.addTransientModifier(new AttributeModifier(FLIGHT_ID, 1, AttributeModifier.Operation.ADD_VALUE));
+            }
+            // While burrowed the dive's own (slower) speed wins.
+            if (!gameModeFlight && !Burrow.isBurrowed(player) && player.getAbilities().getFlyingSpeed() != FLY_SPEED) {
+                player.getAbilities().setFlyingSpeed(FLY_SPEED);
+                player.onUpdateAbilities();
+            }
+        } else if (flight.hasModifier(FLIGHT_ID)) {
+            flight.removeModifier(FLIGHT_ID);
+            if (!player.mayFly()) {
+                player.getAbilities().flying = false;
+                player.getAbilities().setFlyingSpeed(DEFAULT_FLY_SPEED);
+            } else if (gameModeFlight && player.getAbilities().getFlyingSpeed() == FLY_SPEED) {
+                player.getAbilities().setFlyingSpeed(DEFAULT_FLY_SPEED);
+            }
+            player.onUpdateAbilities();
+        }
+    }
+
+    /** Revealed in the air: drop straight down to the landing spot (if any) with a stream of souls, no fall damage. */
+    private static void land(Player player) {
+        Vec3 from = player.position();
+        DissolvedLanding.find(player.level(), from).ifPresent(to -> {
+            player.teleportTo(to.x, to.y, to.z);
+            if (player.level() instanceof ServerLevel level) {
+                double step = Math.max(0.5, (from.y - to.y) / 40);
+                for (double y = from.y; y > to.y; y -= step) {
+                    level.sendParticles(ParticleTypes.SCULK_SOUL, from.x, y + 1, from.z, 0, 0, -1, 0, 0.6);
+                }
+            }
+        });
+        player.resetFallDistance();
+    }
+
+    /** The one place that computes the client-visible state. */
+    public static PlayerStatePayload state(Player player) {
+        return new PlayerStatePayload(player.getId(), isDissolved(player), Burrow.isBurrowed(player), Cocoon.isCarrying(player));
+    }
+
+    /** Sends the player's state to the player and to everyone tracking them. */
+    public static void broadcastState(ServerPlayer player) {
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, state(player));
+    }
+
+    public static void onStartTracking(PlayerEvent.StartTracking event) {
+        if (event.getTarget() instanceof Player target && event.getEntity() instanceof ServerPlayer tracker) {
+            PacketDistributor.sendToPlayer(tracker, state(target));
+        }
+    }
+
+    /** Scales the whole pool down to the cap; the modifier is recomputed when other mana bonuses change. */
+    private static void capMana(AttributeInstance maxMana) {
+        AttributeModifier current = maxMana.getModifier(MANA_CAP_ID);
+        double uncapped = current == null ? maxMana.getValue() : maxMana.getValue() / (1 + current.amount());
+        double amount = uncapped > MANA_CAP ? MANA_CAP / uncapped - 1 : 0;
+        if (current != null && Math.abs(current.amount() - amount) < 1e-9) {
+            return;
+        }
+        maxMana.removeModifier(MANA_CAP_ID);
+        if (amount < 0) {
+            maxMana.addTransientModifier(new AttributeModifier(MANA_CAP_ID, amount, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+    }
+
+    public static void onIncomingDamage(LivingIncomingDamageEvent event) {
+        if (event.getEntity().level().isClientSide) {
+            return;
+        }
+        if (event.getEntity() instanceof Player victim && isDissolved(victim) && !event.getSource().is(PIERCES)) {
+            event.setCanceled(true);
+            return;
+        }
+        Player attacker = attributedPlayer(event.getSource());
+        if (attacker != null && attacker != event.getEntity()) {
+            reveal(attacker);
+        }
+    }
+
+    /** The player behind a damage source: directly, or as the summoner or owner of the attacking creature. */
+    @Nullable
+    public static Player attributedPlayer(DamageSource source) {
+        if (source.getEntity() instanceof HollowVesselEntity || source.getDirectEntity() instanceof HollowVesselEntity) {
+            return null; // the vessel's burst is the Hollow Vessel spell, which keeps you dissolved
+        }
+        return attributedPlayer(source.getEntity());
+    }
+
+    /** The player behind an entity: itself, or the summoner or owner of a creature. */
+    @Nullable
+    public static Player attributedPlayer(@Nullable Entity entity) {
+        if (entity instanceof IMagicSummon summon) {
+            entity = summon.getSummoner();
+        } else if (entity instanceof OwnableEntity pet) {
+            entity = pet.getOwner();
+        }
+        return entity instanceof Player player ? player : null;
+    }
+
+    /** Damage over time: inflicting a harmful effect on another creature reveals the player for as long as it lasts. */
+    public static void onEffectAdded(MobEffectEvent.Added event) {
+        MobEffectInstance effect = event.getEffectInstance();
+        if (event.getEntity().level().isClientSide || effect.getEffect().value().getCategory() != MobEffectCategory.HARMFUL) {
+            return;
+        }
+        Player player = attributedPlayer(event.getEffectSource());
+        if (player != null && player != event.getEntity()) {
+            long until = player.level().getGameTime() + Math.max(REVEAL_TICKS, effect.isInfiniteDuration() ? REVEAL_TICKS : effect.getDuration());
+            player.setData(AddonAttachments.REVEALED_UNTIL, Math.max(player.getData(AddonAttachments.REVEALED_UNTIL), until));
+        }
+    }
+
+    public static void onSpellCast(SpellOnCastEvent event) {
+        if (!event.getEntity().level().isClientSide && !event.getSpellId().equals(AddonSpells.HOLLOW_VESSEL.getId().toString())) {
+            reveal(event.getEntity());
+        }
+    }
+}

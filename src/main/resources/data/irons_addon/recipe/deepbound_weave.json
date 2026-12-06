@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "EME",
+    "DCD",
+    "EME"
+  ],
+  "key": {
+    "M": {
+      "item": "irons_spellbooks:mithril_weave"
+    },
+    "D": {
+      "item": "irons_spellbooks:dragonskin"
+    },
+    "C": {
+      "item": "irons_addon:condensed_echo"
+    },
+    "E": {
+      "item": "minecraft:echo_shard"
+    }
+  },
+  "result": {
+    "id": "irons_addon:deepbound_weave",
+    "count": 1
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ESE",
+    "HAH",
+    "EDE"
+  ],
+  "key": {
+    "E": {
+      "item": "irons_addon:condensed_echo"
+    },
+    "S": {
+      "item": "minecraft:nether_star"
+    },
+    "H": {
+      "item": "minecraft:heart_of_the_sea"
+    },
+    "A": {
+      "item": "irons_spellbooks:concentration_amulet"
+    },
+    "D": {
+      "item": "irons_addon:deepbone_ingot"
+    }
+  },
+  "result": {
+    "id": "irons_addon:echo_of_the_deep",
+    "count": 1
+  }
+}

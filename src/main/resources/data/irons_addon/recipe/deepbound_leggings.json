@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "WDW",
+    "D D",
+    "D D"
+  ],
+  "key": {
+    "W": {
+      "item": "irons_addon:deepbound_weave"
+    },
+    "D": {
+      "item": "irons_addon:deepbone_ingot"
+    }
+  },
+  "result": {
+    "id": "irons_addon:deepbound_leggings",
+    "count": 1
+  }
+}
