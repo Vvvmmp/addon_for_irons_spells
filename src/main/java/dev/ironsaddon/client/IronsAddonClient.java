@@ -42,8 +42,10 @@ public class IronsAddonClient {
         gameBus.addListener(ClientRender::onRenderHand);
         gameBus.addListener(ClientRender::onRenderArm);
         gameBus.addListener(ClientRender::onClientTick);
-        gameBus.addListener(ClientRender::onRenderLiving);
-        gameBus.addListener(ClientRender::onRenderLevel);
+        gameBus.addListener(CocoonRenderer::onRenderLiving);
+        gameBus.addListener(CocoonRenderer::onRenderLevel);
+        gameBus.addListener(CocoonRenderer::onClientTick);
+        gameBus.addListener(CocoonRenderer::onLoggingOut);
         gameBus.addListener(ClientRender::onLoggingOut);
         gameBus.addListener(ClientRender::onRenderFog);
         gameBus.addListener(ClientRender::onFogColor);
