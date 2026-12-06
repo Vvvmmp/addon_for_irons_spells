@@ -1,5 +1,6 @@
 package dev.ironsaddon.client;
 
+import dev.ironsaddon.deep.DissolvedState;
 import dev.ironsaddon.network.PlayerStatePayload;
 
 import java.util.HashMap;
@@ -13,6 +14,7 @@ public final class ClientState {
     }
 
     public static void update(PlayerStatePayload state) {
+        DissolvedState.setClient(state.entityId(), state.dissolved());
         if (state.dissolved() || state.carrying()) {
             STATES.put(state.entityId(), state);
         } else {
@@ -32,5 +34,6 @@ public final class ClientState {
 
     public static void clear() {
         STATES.clear();
+        DissolvedState.clearClient();
     }
 }

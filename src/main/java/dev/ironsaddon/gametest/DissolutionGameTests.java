@@ -182,4 +182,66 @@ public class DissolutionGameTests {
             helper.succeed();
         });
     }
+
+    @GameTest(template = TestSupport.FLOOR)
+    public static void dissolvedPlayerIsNotTargeted(GameTestHelper helper) {
+        ServerPlayer p = dissolved(helper);
+        Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 3, 2, 3);
+        zombie.setTarget(p);
+        helper.assertTrue(zombie.getTarget() == null, "a dissolved player is not targeted");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.FLOOR)
+    public static void revealedPlayerTargetedOnlyByMobHeHit(GameTestHelper helper) {
+        ServerPlayer p = dissolved(helper);
+        Dissolution.reveal(p);
+        Zombie a = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 3, 2, 3);
+        Zombie b = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 4, 2, 3);
+        a.setLastHurtByMob(p);
+        a.setTarget(p);
+        b.setTarget(p);
+        helper.assertTrue(a.getTarget() == p, "the mob he hit targets him");
+        helper.assertTrue(b.getTarget() == null, "another mob ignores him");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.FLOOR)
+    public static void wardenStillTargetsDissolved(GameTestHelper helper) {
+        ServerPlayer p = dissolved(helper);
+        var warden = helper.spawnWithNoFreeWill(EntityType.WARDEN, 3, 2, 3);
+        var event = new net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent(warden, p,
+                net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent.LivingTargetType.BEHAVIOR_TARGET);
+        dev.ironsaddon.registry.AddonEntities.onChangeTarget(event);
+        helper.assertFalse(event.isCanceled(), "the Warden is not fooled");
+        helper.assertTrue(event.getNewAboutToBeSetTarget() == p, "and is not redirected");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.FLOOR)
+    public static void dissolvingDropsExistingTargets(GameTestHelper helper) {
+        ServerPlayer p = dissolved(helper);
+        Dissolution.reveal(p);
+        Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 3, 2, 3);
+        zombie.setLastHurtByMob(p);
+        zombie.setTarget(p);
+        zombie.getBrain().setMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET, p);
+        helper.assertTrue(zombie.getTarget() == p, "setup: targeted while revealed");
+        TestSupport.tick(p, 1);
+        helper.runAfterDelay(Dissolution.REVEAL_TICKS + 1, () -> {
+            TestSupport.tick(p, 1);
+            helper.assertTrue(zombie.getTarget() == null, "target dropped");
+            helper.assertFalse(zombie.getBrain().hasMemoryValue(net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET), "memory dropped");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TestSupport.FLOOR)
+    public static void dissolvedPlayerIsNotPushable(GameTestHelper helper) {
+        ServerPlayer p = dissolved(helper);
+        helper.assertFalse(p.isPushable(), "not pushable while dissolved");
+        Dissolution.reveal(p);
+        helper.assertTrue(p.isPushable(), "pushable while revealed");
+        helper.succeed();
+    }
 }

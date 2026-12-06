@@ -5,7 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AbstractSpellMixin", "CreeperAccessor", "LivingEntityAccessor",
-    "MeleeAttackGoalAccessor"
+    "LivingEntityPushMixin", "MeleeAttackGoalAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

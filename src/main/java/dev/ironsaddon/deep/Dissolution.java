@@ -22,6 +22,12 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -78,6 +84,9 @@ public final class Dissolution {
             if (wasDissolved && !player.onGround() && !player.mayFly()) {
                 land(player);
             }
+            if (dissolved) {
+                dropTargets(player);
+            }
             if (player instanceof ServerPlayer serverPlayer) {
                 broadcastState(serverPlayer);
             }
@@ -129,6 +138,40 @@ public final class Dissolution {
                 player.getAbilities().setFlyingSpeed(DEFAULT_FLY_SPEED);
             }
             player.onUpdateAbilities();
+        }
+    }
+
+    /** The Warden and bosses are not fooled by dissolution. */
+    private static boolean exempt(LivingEntity mob) {
+        return mob.getType() == EntityType.WARDEN || mob.getType().is(Tags.EntityTypes.BOSSES);
+    }
+
+    /**
+     * Mobs do not pick a dissolved player as a new target, nor a revealed one unless that mob was hit by them. The
+     * proposal is checked as originally made, so a redirect cannot launder it.
+     */
+    public static boolean refusesTarget(LivingChangeTargetEvent event) {
+        LivingEntity mob = event.getEntity();
+        if (mob.level().isClientSide || exempt(mob)) {
+            return false;
+        }
+        return refuses(mob, event.getOriginalAboutToBeSetTarget()) || refuses(mob, event.getNewAboutToBeSetTarget());
+    }
+
+    private static boolean refuses(LivingEntity mob, @Nullable LivingEntity target) {
+        if (!(target instanceof Player player) || !DeepboundSet.hasFullSet(player)) {
+            return false;
+        }
+        return isDissolved(player) || mob.getLastHurtByMob() != player;
+    }
+
+    /** Dissolving: every mob that was targeting the player lets go. */
+    private static void dropTargets(Player player) {
+        for (Mob mob : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(48),
+                m -> m.getTarget() == player && !exempt(m))) {
+            mob.setTarget(null);
+            mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
+            mob.getBrain().eraseMemory(MemoryModuleType.ANGRY_AT);
         }
     }
 

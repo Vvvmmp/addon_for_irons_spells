@@ -1,6 +1,7 @@
 package dev.ironsaddon.registry;
 
 import dev.ironsaddon.IronsAddon;
+import dev.ironsaddon.deep.Dissolution;
 import dev.ironsaddon.discord.Madness;
 import dev.ironsaddon.entity.HollowVesselEntity;
 import dev.ironsaddon.siphon.UmbralSiphonEntity;
@@ -37,11 +38,14 @@ public final class AddonEntities {
      * <ul>
      * <li>Madness: a mad mob never targets a player or the caster's allies.</li>
      * <li>Umbral Siphon: a player inside a zone is unseen beyond the zone's notice range (the Warden ignores it).</li>
+     * <li>Dissolution: a mob does not pick a dissolved player (or a revealed one it was not hit by) as a target; the
+     * Warden and bosses ignore this.</li>
      * <li>Hollow Vessel: a mob turning on a player who has a vessel nearby turns on the vessel instead.</li>
      * </ul>
      */
     public static void onChangeTarget(LivingChangeTargetEvent event) {
-        if (Madness.refusesTarget(event) || UmbralSiphonEntity.refusesTarget(event)) {
+        if (Madness.refusesTarget(event) || UmbralSiphonEntity.refusesTarget(event)
+                || Dissolution.refusesTarget(event)) {
             event.setCanceled(true);
             return;
         }
