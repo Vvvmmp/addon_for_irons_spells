@@ -4,8 +4,7 @@
   "package": "dev.ironsaddon.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "CreeperAccessor", "LivingEntityAccessor",
-    "LivingEntityPushMixin", "MeleeAttackGoalAccessor"
+    "LivingEntityPushMixin"
   ],
   "injectors": {
     "defaultRequire": 1

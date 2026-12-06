@@ -18,7 +18,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.event.EventHooks;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -120,21 +119,6 @@ public final class TestSupport {
     public static void equipTalisman(ServerPlayer player) {
         equipCurio(player, "necklace", new ItemStack(AddonItems.ECHO_AMULET.get()));
         tick(player, 1);
-    }
-
-    /** The four Deepbound pieces, the Echo of the Deep and the Codex of the Deep, applied with one tick. */
-    public static void equipFullSet(ServerPlayer player) {
-        equipFullArmor(player);
-        equipCurio(player, "necklace", new ItemStack(AddonItems.ECHO_AMULET.get()));
-        equipCurio(player, "spellbook", new ItemStack(AddonItems.DEEP_CODEX.get()));
-        tick(player, 1);
-    }
-
-    public static void equipFullArmor(Player player) {
-        player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(AddonItems.DEEPBOUND_MASK.get()));
-        player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(AddonItems.DEEPBOUND_ROBE.get()));
-        player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(AddonItems.DEEPBOUND_LEGGINGS.get()));
-        player.setItemSlot(EquipmentSlot.FEET, new ItemStack(AddonItems.DEEPBOUND_BOOTS.get()));
     }
 
     /** A server-side payload context for {@code player} that runs queued work at once. */

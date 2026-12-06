@@ -8,13 +8,12 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/** Server to client: a player's Deep state, for rendering (dissolved cloud, carrying). */
-public record PlayerStatePayload(int entityId, boolean dissolved, boolean carrying) implements CustomPacketPayload {
+/** Server to client: whether a player is dissolved, for rendering the cube cloud. */
+public record PlayerStatePayload(int entityId, boolean dissolved) implements CustomPacketPayload {
     public static final Type<PlayerStatePayload> TYPE = new Type<>(IronsAddon.id("player_state"));
     public static final StreamCodec<ByteBuf, PlayerStatePayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, PlayerStatePayload::entityId,
             ByteBufCodecs.BOOL, PlayerStatePayload::dissolved,
-            ByteBufCodecs.BOOL, PlayerStatePayload::carrying,
             PlayerStatePayload::new);
 
     @Override

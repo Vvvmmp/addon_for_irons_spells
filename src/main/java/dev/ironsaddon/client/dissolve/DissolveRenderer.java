@@ -63,7 +63,7 @@ public final class DissolveRenderer {
     private static final int HISTORY = (int) TRAIL_TICKS + 3;
     /** Cubes of different quads closer than this are the same spot drawn by two layers: the later (outer) one wins. */
     private static final float SAME_SPOT = 1.2f * CUBE_SIZE;
-    /** Quads with an edge shorter than this are degenerate (flat GeckoLib cubes). */
+    /** Quads with an edge shorter than this are degenerate (flat cubes). */
     private static final float MIN_EDGE = 0.005f;
     private static final int MAX_CELLS_PER_EDGE = 32;
     private static final int MAX_CUBES = 12000;
@@ -112,19 +112,6 @@ public final class DissolveRenderer {
     /** True while the body is being re-rendered into the capture: the render event handlers must let it through. */
     public static boolean isCapturing() {
         return capturing;
-    }
-
-    /**
-     * The capture while {@link #isCapturing()}, else null. For renderers that ignore the buffer source they are given:
-     * GeckoLib armour draws into Minecraft's global buffer source and must be pointed at this one instead.
-     */
-    public static MultiBufferSource captureBuffers() {
-        return capturing ? CAPTURE : null;
-    }
-
-    /** Whether a buffer handed out by the capture keeps body quads; glint and trim buffers do not. */
-    public static boolean isBodyBuffer(VertexConsumer buffer) {
-        return QuadCapture.recordsBody(buffer);
     }
 
     /**

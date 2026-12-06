@@ -65,11 +65,6 @@ final class QuadCapture implements MultiBufferSource {
         return consumer;
     }
 
-    /** Whether {@code consumer} records body quads (rather than dropping glint, trim or text vertices). */
-    static boolean recordsBody(VertexConsumer consumer) {
-        return consumer instanceof Recorder;
-    }
-
     /** The texture of a body-like render type, or null if quads of this type are not part of the body. */
     private static ResourceLocation textureOf(RenderType type) {
         ResourceLocation texture = TEXTURES.computeIfAbsent(type, QuadCapture::readTexture);

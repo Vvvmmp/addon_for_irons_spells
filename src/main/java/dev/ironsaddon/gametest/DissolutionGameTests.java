@@ -1,7 +1,6 @@
 package dev.ironsaddon.gametest;
 
 import dev.ironsaddon.IronsAddon;
-import dev.ironsaddon.deep.DeepboundSet;
 import dev.ironsaddon.deep.Dissolution;
 import dev.ironsaddon.registry.AddonItems;
 import net.neoforged.neoforge.common.NeoForgeMod;
@@ -170,26 +169,6 @@ public class DissolutionGameTests {
     }
 
     @GameTest(template = TestSupport.FLOOR)
-    public static void darkBonus(GameTestHelper helper) {
-        ServerPlayer p = TestSupport.fakePlayer(helper);
-        TestSupport.equipFullArmor(p);
-        p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 200));
-        TestSupport.tick(p, 10);
-        var bonus = p.getAttribute(AttributeRegistry.ELDRITCH_SPELL_POWER).getModifier(DeepboundSet.DARK_BONUS);
-        helper.assertTrue(bonus != null && Math.abs(bonus.amount() - 0.20) < 1e-9, "4 pieces in the dark: +20%, got " + bonus);
-
-        p.removeEffect(MobEffects.DARKNESS);
-        BlockPos lamp = p.blockPosition();
-        helper.getLevel().setBlockAndUpdate(lamp, Blocks.LIGHT.defaultBlockState());
-        helper.runAfterDelay(5, () -> {
-            helper.assertTrue(helper.getLevel().getMaxLocalRawBrightness(lamp) > 7, "setup: lit");
-            TestSupport.tick(p, 10);
-            helper.assertTrue(p.getAttribute(AttributeRegistry.ELDRITCH_SPELL_POWER).getModifier(DeepboundSet.DARK_BONUS) == null, "no bonus in the light");
-            helper.succeed();
-        });
-    }
-
-    @GameTest(template = TestSupport.FLOOR)
     public static void harmfulEffectReveals(GameTestHelper helper) {
         ServerPlayer p = dissolved(helper);
         var pig = helper.spawnWithNoFreeWill(EntityType.PIG, 3, 2, 3);
@@ -232,7 +211,7 @@ public class DissolutionGameTests {
         var warden = helper.spawnWithNoFreeWill(EntityType.WARDEN, 3, 2, 3);
         var event = new net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent(warden, p,
                 net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent.LivingTargetType.BEHAVIOR_TARGET);
-        dev.ironsaddon.registry.AddonEntities.onChangeTarget(event);
+        Dissolution.onChangeTarget(event);
         helper.assertFalse(event.isCanceled(), "the Warden is not fooled");
         helper.assertTrue(event.getNewAboutToBeSetTarget() == p, "and is not redirected");
         helper.succeed();

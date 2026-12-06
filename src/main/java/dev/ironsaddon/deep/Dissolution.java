@@ -1,7 +1,6 @@
 package dev.ironsaddon.deep;
 
 import dev.ironsaddon.IronsAddon;
-import dev.ironsaddon.cocoon.Cocoon;
 import dev.ironsaddon.network.PlayerStatePayload;
 import dev.ironsaddon.registry.AddonAttachments;
 import dev.ironsaddon.registry.AddonItems;
@@ -165,6 +164,12 @@ public final class Dissolution {
         return refuses(mob, event.getOriginalAboutToBeSetTarget()) || refuses(mob, event.getNewAboutToBeSetTarget());
     }
 
+    public static void onChangeTarget(LivingChangeTargetEvent event) {
+        if (refusesTarget(event)) {
+            event.setCanceled(true);
+        }
+    }
+
     private static boolean refuses(LivingEntity mob, @Nullable LivingEntity target) {
         if (!(target instanceof Player player) || !wearsTalisman(player)) {
             return false;
@@ -199,7 +204,7 @@ public final class Dissolution {
 
     /** The one place that computes the client-visible state. */
     public static PlayerStatePayload state(Player player) {
-        return new PlayerStatePayload(player.getId(), isDissolved(player), Cocoon.isCarrying(player));
+        return new PlayerStatePayload(player.getId(), isDissolved(player));
     }
 
     /** Sends the player's state to the player and to everyone tracking them. */
