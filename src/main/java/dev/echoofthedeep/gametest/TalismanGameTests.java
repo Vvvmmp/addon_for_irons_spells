@@ -39,4 +39,14 @@ public class TalismanGameTests {
         helper.assertTrue(actual.equals(expected), "ingredients " + actual);
         helper.succeed();
     }
+
+    @GameTest(template = TestSupport.FLOOR)
+    public static void talismanInIronsEquipmentTab(GameTestHelper helper) {
+        var level = helper.getLevel();
+        net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(level.enabledFeatures(), true, level.registryAccess());
+        var tab = io.redspace.ironsspellbooks.registries.CreativeTabRegistry.EQUIPMENT_TAB.get();
+        helper.assertTrue(tab.getDisplayItems().stream().anyMatch(stack -> stack.is(AddonItems.ECHO_AMULET.get())),
+                "the talisman is in Iron's Spellbooks Equipment");
+        helper.succeed();
+    }
 }

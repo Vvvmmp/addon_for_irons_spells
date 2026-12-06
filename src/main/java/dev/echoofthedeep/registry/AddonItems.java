@@ -2,6 +2,7 @@ package dev.echoofthedeep.registry;
 
 import dev.echoofthedeep.EchoOfTheDeep;
 import dev.echoofthedeep.item.EchoOfTheDeepAmulet;
+import io.redspace.ironsspellbooks.registries.CreativeTabRegistry;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -16,7 +17,8 @@ public final class AddonItems {
     }
 
     public static void addToTabs(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.COMBAT) {
+        if (event.getTabKey() == CreativeModeTabs.COMBAT
+                || event.getTabKey() == CreativeTabRegistry.EQUIPMENT_TAB.getKey()) {
             event.accept(ECHO_AMULET.get());
         }
     }
