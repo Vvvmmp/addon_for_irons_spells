@@ -1,7 +1,9 @@
 package dev.ironsaddon.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.ironsaddon.IronsAddon;
+import dev.ironsaddon.client.dissolve.DissolveRenderer;
 import dev.ironsaddon.item.DeepboundArmorItem;
 import io.redspace.ironsspellbooks.entity.armor.GenericCustomArmorRenderer;
 import net.minecraft.client.Minecraft;
@@ -46,7 +48,7 @@ public class DeepboundArmorRenderer extends GenericCustomArmorRenderer<Deepbound
         addRenderLayer(new GeoRenderLayer<>(this) {
             @Override
             public void render(PoseStack poseStack, DeepboundArmorItem animatable, BakedGeoModel bakedModel, RenderType renderType,
-                               MultiBufferSource bufferSource, com.mojang.blaze3d.vertex.VertexConsumer buffer, float partialTick,
+                               MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick,
                                int packedLight, int packedOverlay) {
                 RenderType glow = RenderType.eyes(GLOW);
                 int value = (int) (255 * heartbeat(partialTick));
@@ -56,9 +58,30 @@ public class DeepboundArmorRenderer extends GenericCustomArmorRenderer<Deepbound
         });
     }
 
+    /**
+     * GeckoLib draws armour into Minecraft's global buffer source, not the one it is given. While a dissolved body is
+     * being captured for its cubes, draw into the capture instead. The armour layer also calls this for the glint
+     * and the trim with their own buffers; GeckoLib would draw the whole armour again for each, the capture skips them.
+     */
+    @Override
+    public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int colour) {
+        MultiBufferSource capture = DissolveRenderer.captureBuffers();
+        if (capture == null) {
+            super.renderToBuffer(poseStack, buffer, packedLight, packedOverlay, colour);
+            return;
+        }
+        if (animatable == null || !DissolveRenderer.isBodyBuffer(buffer)) {
+            return;
+        }
+        float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+        RenderType renderType = getRenderType(animatable, getTextureLocation(animatable), capture, partialTick);
+        defaultRender(poseStack, animatable, capture, null, capture.getBuffer(renderType), 0, partialTick, packedLight);
+        animatable = null;
+    }
+
     @Override
     public void renderRecursively(PoseStack poseStack, DeepboundArmorItem animatable, GeoBone bone, RenderType renderType,
-                                  MultiBufferSource bufferSource, com.mojang.blaze3d.vertex.VertexConsumer buffer, boolean isReRender,
+                                  MultiBufferSource bufferSource, VertexConsumer buffer, boolean isReRender,
                                   float partialTick, int packedLight, int packedOverlay, int colour) {
         String name = bone.getName();
         if (name.startsWith("flap") || name.startsWith("tatter")) {

@@ -24,6 +24,6 @@ public record PlayerStatePayload(int entityId, boolean dissolved, boolean carryi
 
     /** Runs on the client only (play-to-client payload). */
     public static void handle(PlayerStatePayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> ClientState.update(payload));
+        context.enqueueWork(() -> ClientState.update(payload, context.player().level().getGameTime()));
     }
 }

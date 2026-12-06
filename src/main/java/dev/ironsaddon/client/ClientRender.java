@@ -3,6 +3,7 @@ package dev.ironsaddon.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import dev.ironsaddon.client.dissolve.DissolveRenderer;
 import dev.ironsaddon.cocoon.Cocoon;
 import dev.ironsaddon.registry.AddonEffects;
 import dev.ironsaddon.siphon.UmbralSiphonEntity;
@@ -16,6 +17,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.neoforged.neoforge.client.event.RenderArmEvent;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -29,9 +33,10 @@ import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 
-/** A dissolved player has no body: nothing of the player is rendered, a drifting cloud of particles is drawn instead. */
+/** Client rendering: dissolved players as cubes (see {@link DissolveRenderer}), Stasis cocoons, Siphon fog. */
 public final class ClientRender {
-    private static final double CLOUD_RANGE_SQR = 64 * 64;
+    private static final double SPARK_RANGE_SQR = 64 * 64;
+    private static final int SPARK_INTERVAL = 10;
     /** First frame of the animated sculk strip (16x64, four frames). */
     private static final ResourceLocation SCULK = ResourceLocation.withDefaultNamespace("textures/block/sculk.png");
     private static final float SCULK_V = 0.25f;
@@ -39,19 +44,42 @@ public final class ClientRender {
     private ClientRender() {
     }
 
+    /** A dissolved (or still revealing) player is drawn as a cloud of skin-coloured cubes instead of the body. */
     public static void onRenderPlayer(RenderPlayerEvent.Pre event) {
-        if (ClientState.isDissolved(event.getEntity().getId())) {
+        if (DissolveRenderer.isCapturing() || !(event.getEntity() instanceof AbstractClientPlayer player)) {
+            return; // the cube renderer's own pass through the body
+        }
+        float scatter = DissolveRenderer.scatter(player, event.getPartialTick());
+        if (scatter >= 0) {
             event.setCanceled(true);
+            DissolveRenderer.renderBody(player, event.getRenderer(), event.getPoseStack(), event.getMultiBufferSource(),
+                    event.getPackedLight(), event.getPartialTick(), scatter);
         }
     }
 
+    /** Held items stay hidden while dissolved; the empty main-hand arm is drawn as cubes by {@link #onRenderArm}. */
     public static void onRenderHand(RenderHandEvent event) {
         Player player = Minecraft.getInstance().player;
-        if (player != null && ClientState.isDissolved(player.getId())) {
+        if (player != null && !event.getItemStack().isEmpty() && DissolveRenderer.scatter(player, event.getPartialTick()) >= 0) {
             event.setCanceled(true);
         }
     }
 
+    public static void onRenderArm(RenderArmEvent event) {
+        AbstractClientPlayer player = event.getPlayer();
+        if (DissolveRenderer.isCapturing()) {
+            return;
+        }
+        float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        float scatter = DissolveRenderer.scatter(player, partialTick);
+        if (scatter >= 0 && Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer renderer) {
+            event.setCanceled(true);
+            DissolveRenderer.renderArm(player, renderer, event.getArm(), event.getPoseStack(), event.getMultiBufferSource(),
+                    event.getPackedLight(), partialTick, scatter);
+        }
+    }
+
+    /** A few teal sculk sparks flicker among a dissolved player's cubes: about one per {@link #SPARK_INTERVAL} ticks. */
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || mc.isPaused()) {
@@ -61,23 +89,15 @@ public final class ClientRender {
         for (Player player : mc.level.players()) {
             if (!ClientState.isDissolved(player.getId())
                     || player == mc.player && mc.options.getCameraType().isFirstPerson()
-                    || player.distanceToSqr(mc.player) > CLOUD_RANGE_SQR) {
+                    || player.distanceToSqr(mc.player) > SPARK_RANGE_SQR
+                    || random.nextInt(SPARK_INTERVAL) != 0) {
                 continue;
             }
-            // The body's bounding box, so the cloud follows crouching and swimming.
+            // The body's bounding box, so the sparks follow crouching and swimming.
             double width = player.getBbWidth();
-            double height = player.getBbHeight();
-            for (int i = 0; i < 2; i++) {
-                mc.level.addParticle(ParticleTypes.LARGE_SMOKE,
-                        player.getX() + (random.nextDouble() - 0.5) * width, player.getY() + random.nextDouble() * height,
-                        player.getZ() + (random.nextDouble() - 0.5) * width,
-                        (random.nextDouble() - 0.5) * 0.02, 0.005, (random.nextDouble() - 0.5) * 0.02);
-            }
-            if (random.nextInt(6) == 0) {
-                mc.level.addParticle(ParticleTypes.SCULK_SOUL,
-                        player.getX() + (random.nextDouble() - 0.5) * width, player.getY() + random.nextDouble() * height,
-                        player.getZ() + (random.nextDouble() - 0.5) * width, 0, 0.02, 0);
-            }
+            mc.level.addParticle(ParticleTypes.SCULK_CHARGE_POP,
+                    player.getX() + (random.nextDouble() - 0.5) * width, player.getY() + random.nextDouble() * player.getBbHeight(),
+                    player.getZ() + (random.nextDouble() - 0.5) * width, 0, 0.02, 0);
         }
     }
 
