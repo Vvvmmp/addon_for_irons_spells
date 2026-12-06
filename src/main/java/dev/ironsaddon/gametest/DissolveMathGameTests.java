@@ -31,19 +31,35 @@ public class DissolveMathGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = TestSupport.FLOOR, batch = "dissolveMath_deflectOutsideUnchanged")
-    public static void deflectOutsideUnchanged(GameTestHelper helper) {
-        AABB box = new AABB(0, 0, 0, 1, 2, 1);
-        Vec3 point = new Vec3(2, 1, 0.5);
-        helper.assertTrue(DissolveMath.deflect(point, box, 0.05).equals(point), "outside point unchanged");
+    private static final AABB MOB = new AABB(-0.3, 0, -0.3, 0.3, 2, 0.3);
+
+    @GameTest(template = TestSupport.FLOOR, batch = "dissolveMath_flowOutsideUnchanged")
+    public static void flowOutsideUnchanged(GameTestHelper helper) {
+        Vec3 far = new Vec3(2, 1, 0);
+        Vec3 above = new Vec3(0, 3, 0);
+        helper.assertTrue(DissolveMath.flowAround(far, MOB, 0.05, 0.3, 0).equals(far), "far point unchanged");
+        helper.assertTrue(DissolveMath.flowAround(above, MOB, 0.05, 0.3, 0).equals(above), "point above unchanged");
         helper.succeed();
     }
 
-    @GameTest(template = TestSupport.FLOOR, batch = "dissolveMath_deflectInsidePushedOut")
-    public static void deflectInsidePushedOut(GameTestHelper helper) {
-        Vec3 out = DissolveMath.deflect(new Vec3(0.1, 1, 0), new AABB(-0.3, 0, -0.3, 0.3, 2, 0.3), 0.05);
-        helper.assertTrue(Math.abs(out.x - 0.35) < EPS && Math.abs(out.y - 1) < EPS && Math.abs(out.z) < EPS,
-                "pushed out through +x to 0.35: " + out);
+    @GameTest(template = TestSupport.FLOOR, batch = "dissolveMath_flowInsidePushedOut")
+    public static void flowInsidePushedOut(GameTestHelper helper) {
+        Vec3 out = DissolveMath.flowAround(new Vec3(0.1, 1, 0), MOB, 0.05, 0.3, 0);
+        helper.assertTrue(out.x > 0.35 && Math.abs(out.z) < EPS && Math.abs(out.y - 1) < EPS,
+                "pushed out along +x, past the box: " + out);
+        Vec3 axis = DissolveMath.flowAround(new Vec3(0, 1, 0), MOB, 0.05, 0.3, 0);
+        helper.assertTrue(Math.abs(axis.x - (0.3 * Math.sqrt(2) + 0.05)) < EPS, "axis point to radius: " + axis);
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.FLOOR, batch = "dissolveMath_flowContinuous")
+    public static void flowContinuous(GameTestHelper helper) {
+        double outer = 0.3 * Math.sqrt(2) + 0.05 + 0.3;
+        Vec3 edge = DissolveMath.flowAround(new Vec3(outer - 1e-4, 1, 0), MOB, 0.05, 0.3, 0);
+        helper.assertTrue(Math.abs(edge.x - outer) < 1e-3, "no jump at the outer edge: " + edge);
+        Vec3 a = DissolveMath.flowAround(new Vec3(0.2, 1, 0), MOB, 0.05, 0.3, 0);
+        Vec3 b = DissolveMath.flowAround(new Vec3(0.21, 1, 0), MOB, 0.05, 0.3, 0);
+        helper.assertTrue(b.x > a.x && b.x - a.x < 0.02, "monotonic and smooth: " + a + " " + b);
         helper.succeed();
     }
 

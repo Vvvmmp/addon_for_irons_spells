@@ -117,5 +117,6 @@ public final class ClientRender {
 
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         ClientState.clear();
+        DissolveRenderer.clearTrails();
     }
 }

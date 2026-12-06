@@ -34,30 +34,31 @@ public final class DissolveMath {
     }
 
     /**
-     * Keeps a point out of an entity's body. A point outside {@code box} grown by {@code margin} is unchanged; one inside
-     * is moved along the axis of the nearest face of the grown box onto that face.
+     * Makes the cloud part around an entity's body: inside the box's height range, a point within {@code radius + soft}
+     * of the box's vertical axis is pushed out horizontally, to {@code radius} at the axis and smoothly less further out,
+     * so cubes wrap around both sides of the body instead of snapping onto one face. {@code radius} is the half width of
+     * the box scaled to enclose its corners, plus {@code margin}. Points above, below or outside are unchanged.
+     * {@code angle} picks the direction for a point exactly on the axis.
      */
-    public static Vec3 deflect(Vec3 point, AABB box, double margin) {
-        AABB grown = box.inflate(margin);
-        if (!grown.contains(point)) {
+    public static Vec3 flowAround(Vec3 point, AABB box, double margin, double soft, double angle) {
+        if (point.y < box.minY - margin || point.y > box.maxY + margin) {
             return point;
         }
-        double toMinX = point.x - grown.minX, toMaxX = grown.maxX - point.x;
-        double toMinY = point.y - grown.minY, toMaxY = grown.maxY - point.y;
-        double toMinZ = point.z - grown.minZ, toMaxZ = grown.maxZ - point.z;
-        double best = Math.min(Math.min(Math.min(toMinX, toMaxX), Math.min(toMinY, toMaxY)), Math.min(toMinZ, toMaxZ));
-        if (best == toMaxX) {
-            return new Vec3(grown.maxX, point.y, point.z);
-        } else if (best == toMinX) {
-            return new Vec3(grown.minX, point.y, point.z);
-        } else if (best == toMaxZ) {
-            return new Vec3(point.x, point.y, grown.maxZ);
-        } else if (best == toMinZ) {
-            return new Vec3(point.x, point.y, grown.minZ);
-        } else if (best == toMaxY) {
-            return new Vec3(point.x, grown.maxY, point.z);
+        double radius = 0.5 * Math.max(box.getXsize(), box.getZsize()) * Math.sqrt(2) + margin;
+        double outer = radius + soft;
+        double cx = (box.minX + box.maxX) / 2, cz = (box.minZ + box.maxZ) / 2;
+        double dx = point.x - cx, dz = point.z - cz;
+        double d = Math.sqrt(dx * dx + dz * dz);
+        if (d >= outer) {
+            return point;
         }
-        return new Vec3(point.x, grown.minY, point.z);
+        double target = radius + soft * (d / outer);
+        if (d < 1e-6) {
+            dx = Math.cos(angle);
+            dz = Math.sin(angle);
+            d = 1;
+        }
+        return new Vec3(cx + dx / d * target, point.y, cz + dz / d * target);
     }
 
     /** How much a cube at {@code heightInBody} lags behind the body's motion: 1 at the feet, 0 at the head. */
