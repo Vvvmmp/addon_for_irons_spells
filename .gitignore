@@ -41,3 +41,5 @@ repo/
 
 ### Local workflow ###
 .superpowers/
+docs/superpowers/
+__pycache__/
