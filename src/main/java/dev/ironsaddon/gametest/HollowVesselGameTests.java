@@ -130,18 +130,6 @@ public class HollowVesselGameTests {
         });
     }
 
-    @GameTest(template = TestSupport.FLOOR, batch = "vessel_vesselDoesNotRevealDissolved")
-    public static void vesselDoesNotRevealDissolved(GameTestHelper helper) {
-        ServerPlayer p = TestSupport.fakePlayer(helper);
-        TestSupport.equipFullSet(p);
-        Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 2, 2, 0);
-        cast(p, 1);
-        onlyVessel(helper).explode();
-        helper.assertTrue(zombie.getHealth() < zombie.getMaxHealth(), "setup: the burst hit");
-        helper.assertTrue(Dissolution.isDissolved(p), "the vessel's burst keeps the owner dissolved");
-        helper.succeed();
-    }
-
     @GameTest(template = TestSupport.FLOOR, batch = "vessel_vesselIgnoresOwnSummons")
     public static void vesselIgnoresOwnSummons(GameTestHelper helper) {
         ServerPlayer p = TestSupport.fakePlayer(helper);

@@ -1,26 +1,29 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
+  "category": "equipment",
   "pattern": [
-    "ESE",
-    "HAH",
-    "EDE"
+    "MSM",
+    "DAD",
+    "IEI"
   ],
   "key": {
-    "E": {
-      "item": "irons_addon:condensed_echo"
+    "M": {
+      "item": "irons_spellbooks:eldritch_manuscript"
     },
     "S": {
       "item": "minecraft:nether_star"
     },
-    "H": {
-      "item": "minecraft:heart_of_the_sea"
+    "D": {
+      "item": "irons_spellbooks:dragonskin"
     },
     "A": {
       "item": "irons_spellbooks:concentration_amulet"
     },
-    "D": {
-      "item": "irons_addon:deepbone_ingot"
+    "I": {
+      "item": "irons_spellbooks:mithril_ingot"
+    },
+    "E": {
+      "item": "minecraft:echo_shard"
     }
   },
   "result": {

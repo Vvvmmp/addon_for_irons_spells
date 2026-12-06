@@ -136,43 +136,20 @@ public class DeepItemsGameTests {
     }
 
     @GameTest(template = TestSupport.FLOOR)
-    public static void amuletPreventsInterruption(GameTestHelper helper) {
-        ServerPlayer p = TestSupport.fakePlayer(helper);
-        var spell = io.redspace.ironsspellbooks.api.registry.SpellRegistry.getEnabledSpells().stream()
-                .filter(s -> s.getCastType() == io.redspace.ironsspellbooks.api.spells.CastType.LONG).findFirst().orElseThrow();
-        helper.assertTrue(spell.canBeInterrupted(p), "setup: " + spell.getSpellId() + " interruptible without the amulet");
-        TestSupport.equipCurio(p, "necklace", new ItemStack(AddonItems.ECHO_AMULET.get()));
-        helper.assertFalse(spell.canBeInterrupted(p), "amulet grants concentration");
-        helper.succeed();
-    }
-
-    @GameTest(template = TestSupport.FLOOR)
-    public static void amuletSilencesSteps(GameTestHelper helper) {
-        ServerPlayer wearer = TestSupport.fakePlayer(helper);
-        TestSupport.equipCurio(wearer, "necklace", new ItemStack(AddonItems.ECHO_AMULET.get()));
-        ServerPlayer other = TestSupport.fakePlayer(helper);
-        for (var type : java.util.List.of(net.minecraft.world.level.gameevent.GameEvent.STEP, net.minecraft.world.level.gameevent.GameEvent.HIT_GROUND,
-                net.minecraft.world.level.gameevent.GameEvent.SWIM, net.minecraft.world.level.gameevent.GameEvent.SPLASH)) {
-            helper.assertTrue(postGameEvent(wearer, type).isCanceled(), "wearer silent: " + type.getRegisteredName());
-            helper.assertFalse(postGameEvent(other, type).isCanceled(), "others audible: " + type.getRegisteredName());
+    public static void talismanRecipe(GameTestHelper helper) {
+        var recipe = helper.getLevel().getRecipeManager().byKey(IronsAddon.id("echo_of_the_deep")).orElseThrow().value();
+        helper.assertTrue(recipe.getResultItem(helper.getLevel().registryAccess()).is(AddonItems.ECHO_AMULET.get()), "result is the talisman");
+        java.util.Map<String, Integer> expected = new java.util.HashMap<>(java.util.Map.of(
+                "irons_spellbooks:concentration_amulet", 1, "irons_spellbooks:eldritch_manuscript", 2,
+                "minecraft:nether_star", 1, "irons_spellbooks:mithril_ingot", 2,
+                "irons_spellbooks:dragonskin", 2, "minecraft:echo_shard", 1));
+        java.util.Map<String, Integer> actual = new java.util.HashMap<>();
+        for (var ingredient : recipe.getIngredients()) {
+            var items = ingredient.getItems();
+            helper.assertTrue(items.length == 1, "one item per ingredient: " + java.util.Arrays.toString(items));
+            actual.merge(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(items[0].getItem()).toString(), 1, Integer::sum);
         }
-        helper.assertFalse(postGameEvent(wearer, net.minecraft.world.level.gameevent.GameEvent.BLOCK_PLACE).isCanceled(), "only movement is silenced");
-        helper.succeed();
-    }
-
-    private static net.neoforged.neoforge.event.VanillaGameEvent postGameEvent(ServerPlayer cause, net.minecraft.core.Holder<net.minecraft.world.level.gameevent.GameEvent> type) {
-        return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.VanillaGameEvent(
-                cause.level(), type, cause.position(), net.minecraft.world.level.gameevent.GameEvent.Context.of(cause)));
-    }
-
-    @GameTest(template = TestSupport.FLOOR)
-    public static void amuletTurnsDarknessIntoEchoVision(GameTestHelper helper) {
-        ServerPlayer p = TestSupport.fakePlayer(helper);
-        TestSupport.equipCurio(p, "necklace", new ItemStack(AddonItems.ECHO_AMULET.get()));
-        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DARKNESS, 200));
-        TestSupport.tick(p, 10);
-        helper.assertFalse(p.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS), "darkness removed");
-        helper.assertTrue(p.hasEffect(io.redspace.ironsspellbooks.registries.MobEffectRegistry.PLANAR_SIGHT), "echo vision granted");
+        helper.assertTrue(actual.equals(expected), "ingredients " + actual);
         helper.succeed();
     }
 

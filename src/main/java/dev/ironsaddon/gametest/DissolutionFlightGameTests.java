@@ -29,7 +29,7 @@ public class DissolutionFlightGameTests {
 
     private static ServerPlayer dissolved(GameTestHelper helper) {
         ServerPlayer p = TestSupport.fakePlayer(helper);
-        TestSupport.equipFullSet(p);
+        TestSupport.equipTalisman(p);
         helper.assertTrue(Dissolution.isDissolved(p), "setup: dissolved");
         return p;
     }
@@ -96,14 +96,14 @@ public class DissolutionFlightGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = TestSupport.FLOOR, batch = "dissolution_flightRemovedWhenSetRemoved")
-    public static void flightRemovedWhenSetRemoved(GameTestHelper helper) {
+    @GameTest(template = TestSupport.FLOOR, batch = "dissolution_flightRemovedWhenTalismanRemoved")
+    public static void flightRemovedWhenTalismanRemoved(GameTestHelper helper) {
         ServerPlayer p = dissolved(helper);
         p.getAbilities().flying = true;
-        p.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+        TestSupport.equipCurio(p, "necklace", ItemStack.EMPTY);
         TestSupport.tick(p, 1);
-        helper.assertFalse(p.mayFly(), "may fly without the set");
-        helper.assertFalse(p.getAbilities().flying, "still flying without the set");
+        helper.assertFalse(p.mayFly(), "may fly without the talisman");
+        helper.assertFalse(p.getAbilities().flying, "still flying without the talisman");
         helper.succeed();
     }
 
@@ -111,7 +111,7 @@ public class DissolutionFlightGameTests {
     public static void creativeKeepsFlight(GameTestHelper helper) {
         ServerPlayer p = TestSupport.fakePlayer(helper);
         p.setGameMode(GameType.CREATIVE);
-        TestSupport.equipFullSet(p);
+        TestSupport.equipTalisman(p);
         TestSupport.tick(p, 1);
         Vec3 air = helper.absoluteVec(new Vec3(2.5, 6, 2.5));
         p.moveTo(air.x, air.y, air.z);

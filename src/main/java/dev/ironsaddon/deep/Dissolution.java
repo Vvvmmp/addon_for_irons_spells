@@ -2,10 +2,9 @@ package dev.ironsaddon.deep;
 
 import dev.ironsaddon.IronsAddon;
 import dev.ironsaddon.cocoon.Cocoon;
-import dev.ironsaddon.entity.HollowVesselEntity;
 import dev.ironsaddon.network.PlayerStatePayload;
 import dev.ironsaddon.registry.AddonAttachments;
-import dev.ironsaddon.registry.AddonSpells;
+import dev.ironsaddon.registry.AddonItems;
 import io.redspace.ironsspellbooks.api.events.SpellOnCastEvent;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
@@ -38,13 +37,14 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import top.theillusivec4.curios.api.CuriosApi;
 
 import javax.annotation.Nullable;
 
 /**
- * Dissolution, the full Deepbound set's passive: the wearer is untouchable by everything but the void, /kill and hunger,
+ * Dissolution, the Echo of the Deep talisman's effect: the wearer is untouchable by everything but the void, /kill and hunger,
  * at the price of max mana capped at {@link #MANA_CAP} and half mana regeneration. Harming anything (also through
- * summons, pets, lingering spells and projectiles) or casting a spell other than Hollow Vessel reveals the wearer for
+ * summons, pets, lingering spells and projectiles) or casting any spell reveals the wearer for
  * {@link #REVEAL_TICKS} ticks: full mana pool, but mortal. While dissolved the wearer flies (slower than creative) and
  * is drawn as a particle cloud; revealed in the air, the wearer drops straight onto the ground below.
  */
@@ -62,8 +62,15 @@ public final class Dissolution {
     private Dissolution() {
     }
 
+    /** The talisman sits in an equipped Curios slot (not a cosmetic one). */
+    public static boolean wearsTalisman(Player player) {
+        return CuriosApi.getCuriosInventory(player)
+                .flatMap(inventory -> inventory.findFirstCurio(stack -> stack.is(AddonItems.ECHO_AMULET.get())))
+                .isPresent();
+    }
+
     public static boolean isDissolved(Player player) {
-        return DeepboundSet.hasFullSet(player) && player.level().getGameTime() >= player.getData(AddonAttachments.REVEALED_UNTIL);
+        return wearsTalisman(player) && player.level().getGameTime() >= player.getData(AddonAttachments.REVEALED_UNTIL);
     }
 
     public static void reveal(Player player) {
@@ -159,7 +166,7 @@ public final class Dissolution {
     }
 
     private static boolean refuses(LivingEntity mob, @Nullable LivingEntity target) {
-        if (!(target instanceof Player player) || !DeepboundSet.hasFullSet(player)) {
+        if (!(target instanceof Player player) || !wearsTalisman(player)) {
             return false;
         }
         return isDissolved(player) || mob.getLastHurtByMob() != player;
@@ -237,9 +244,6 @@ public final class Dissolution {
     /** The player behind a damage source: directly, or as the summoner or owner of the attacking creature. */
     @Nullable
     public static Player attributedPlayer(DamageSource source) {
-        if (source.getEntity() instanceof HollowVesselEntity || source.getDirectEntity() instanceof HollowVesselEntity) {
-            return null; // the vessel's burst is the Hollow Vessel spell, which keeps you dissolved
-        }
         return attributedPlayer(source.getEntity());
     }
 
@@ -268,7 +272,7 @@ public final class Dissolution {
     }
 
     public static void onSpellCast(SpellOnCastEvent event) {
-        if (!event.getEntity().level().isClientSide && !event.getSpellId().equals(AddonSpells.HOLLOW_VESSEL.getId().toString())) {
+        if (!event.getEntity().level().isClientSide) {
             reveal(event.getEntity());
         }
     }

@@ -13,7 +13,7 @@
   "item.irons_addon.deep_codex": "Codex of the Deep",
   "item.irons_addon.corrupted_upgrade_orb": "Corrupted Upgrade Orb",
   "item.irons_addon.echo_of_the_deep": "Echo of the Deep",
-  "item.irons_addon.echo_of_the_deep.desc": "Your casting cannot be broken, your steps are silent, and the Warden's Darkness becomes sight.",
+  "item.irons_addon.echo_of_the_deep.desc": "While worn you are dissolved: untouchable, unseen by mobs, able to fly. Your own attack or spell reveals you for a moment.",
   "entity.irons_addon.hollow_vessel": "Hollow Vessel",
   "spell.irons_addon.stasis_cocoon": "Stasis Cocoon",
   "spell.irons_addon.stasis_cocoon.guide": "Wraps the creature in your crosshair in a sculk cocoon. A hostile creature is frozen in place, untouchable, for a few seconds. Peaceful and neutral creatures, creatures tagged for carrying (shulkers) and, if you hold Shift, hostile ones up to a health limit are carried instead: the creature is stored in the spell, and you recast to place it. It is released when the timer ends, when your mana runs out or when you take a big hit. Bosses, summons and other players' pets resist it.",

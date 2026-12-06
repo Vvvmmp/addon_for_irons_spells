@@ -3,7 +3,6 @@ package dev.ironsaddon;
 import com.mojang.logging.LogUtils;
 import dev.ironsaddon.deep.LegacyCleanup;
 import dev.ironsaddon.cocoon.Cocoon;
-import dev.ironsaddon.deep.AmuletEffects;
 import dev.ironsaddon.deep.DeepboundSet;
 import dev.ironsaddon.deep.Dissolution;
 import dev.ironsaddon.deep.EchoCatcher;
@@ -50,8 +49,6 @@ public class IronsAddon {
         gameBus.addListener(Dissolution::onStartTracking);
         gameBus.addListener(DeepboundSet::onPlayerTick);
         gameBus.addListener(AddonEntities::onChangeTarget);
-        gameBus.addListener(AmuletEffects::onGameEvent);
-        gameBus.addListener(AmuletEffects::onPlayerTick);
         gameBus.addListener(RitualHandler::onExperienceDrop);
         gameBus.addListener(RitualHandler::onRightClickBlock);
         // Last, so a listener that cancels the removal or expiry first keeps the mob frozen.

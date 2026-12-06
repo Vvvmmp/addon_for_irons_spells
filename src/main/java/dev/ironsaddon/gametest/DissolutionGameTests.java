@@ -3,7 +3,8 @@ package dev.ironsaddon.gametest;
 import dev.ironsaddon.IronsAddon;
 import dev.ironsaddon.deep.DeepboundSet;
 import dev.ironsaddon.deep.Dissolution;
-import dev.ironsaddon.registry.AddonSpells;
+import dev.ironsaddon.registry.AddonItems;
+import net.neoforged.neoforge.common.NeoForgeMod;
 import io.redspace.ironsspellbooks.api.events.SpellOnCastEvent;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
@@ -35,7 +36,8 @@ public class DissolutionGameTests {
 
     private static ServerPlayer dissolved(GameTestHelper helper) {
         ServerPlayer p = TestSupport.fakePlayer(helper);
-        TestSupport.equipFullSet(p);
+        p.getAttribute(AttributeRegistry.MAX_MANA).setBaseValue(1000); // above the cap, so capping shows
+        TestSupport.equipTalisman(p);
         helper.assertTrue(Dissolution.isDissolved(p), "setup: dissolved");
         return p;
     }
@@ -71,7 +73,8 @@ public class DissolutionGameTests {
     public static void dissolvedManaCapped(GameTestHelper helper) {
         ServerPlayer p = TestSupport.fakePlayer(helper);
         double regen = p.getAttributeValue(AttributeRegistry.MANA_REGEN);
-        TestSupport.equipFullSet(p);
+        p.getAttribute(AttributeRegistry.MAX_MANA).setBaseValue(1000);
+        TestSupport.equipTalisman(p);
         MagicData.getPlayerMagicData(p).setMana(1000);
         TestSupport.tick(p, 2);
         helper.assertTrue(Math.abs(p.getAttributeValue(AttributeRegistry.MAX_MANA) - 400) < 1e-6, "max mana " + p.getAttributeValue(AttributeRegistry.MAX_MANA));
@@ -105,12 +108,28 @@ public class DissolutionGameTests {
     }
 
     @GameTest(template = TestSupport.FLOOR)
-    public static void hollowVesselCastDoesNotReveal(GameTestHelper helper) {
+    public static void anyCastReveals(GameTestHelper helper) {
         ServerPlayer p = dissolved(helper);
-        NeoForge.EVENT_BUS.post(new SpellOnCastEvent(p, AddonSpells.HOLLOW_VESSEL.getId().toString(), 1, 60, SchoolRegistry.ELDRITCH.get(), CastSource.SPELLBOOK));
-        helper.assertTrue(Dissolution.isDissolved(p), "Hollow Vessel keeps you dissolved");
         NeoForge.EVENT_BUS.post(new SpellOnCastEvent(p, SpellRegistry.FIREBALL_SPELL.get().getSpellId(), 1, 60, SchoolRegistry.FIRE.get(), CastSource.SPELLBOOK));
-        helper.assertFalse(Dissolution.isDissolved(p), "other casts reveal");
+        helper.assertFalse(Dissolution.isDissolved(p), "a cast reveals");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.FLOOR)
+    public static void talismanAloneDissolves(GameTestHelper helper) {
+        ServerPlayer p = TestSupport.fakePlayer(helper);
+        TestSupport.equipTalisman(p);
+        helper.assertTrue(Dissolution.isDissolved(p), "the talisman alone dissolves");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.FLOOR)
+    public static void talismanInInventoryDoesNothing(GameTestHelper helper) {
+        ServerPlayer p = TestSupport.fakePlayer(helper);
+        p.getInventory().setItem(0, new ItemStack(AddonItems.ECHO_AMULET.get()));
+        TestSupport.tick(p, 1);
+        helper.assertFalse(Dissolution.isDissolved(p), "carried, not worn");
+        helper.assertFalse(p.getAttribute(NeoForgeMod.CREATIVE_FLIGHT).hasModifier(Dissolution.FLIGHT_ID), "no flight");
         helper.succeed();
     }
 
@@ -127,7 +146,7 @@ public class DissolutionGameTests {
     }
 
     @GameTest(template = TestSupport.FLOOR)
-    public static void dissolutionEndsWhenPieceRemoved(GameTestHelper helper) {
+    public static void endsWhenTalismanRemoved(GameTestHelper helper) {
         ServerPlayer p = dissolved(helper);
         TestSupport.tick(p, 1);
         TestSupport.equipCurio(p, "necklace", ItemStack.EMPTY);
@@ -135,6 +154,7 @@ public class DissolutionGameTests {
         helper.assertFalse(Dissolution.isDissolved(p), "no amulet, no dissolution");
         helper.assertFalse(p.getAttribute(AttributeRegistry.MAX_MANA).hasModifier(Dissolution.MANA_CAP_ID), "cap gone");
         helper.assertFalse(p.getAttribute(AttributeRegistry.MANA_REGEN).hasModifier(Dissolution.REGEN_ID), "regen restored");
+        helper.assertFalse(p.getAttribute(NeoForgeMod.CREATIVE_FLIGHT).hasModifier(Dissolution.FLIGHT_ID), "flight gone");
         helper.assertTrue(takesDamage(p, p.damageSources().generic()), "mortal again");
         helper.succeed();
     }

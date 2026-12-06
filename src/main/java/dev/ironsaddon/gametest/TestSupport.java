@@ -116,6 +116,12 @@ public final class TestSupport {
         handler.getStacks().setStackInSlot(0, stack);
     }
 
+    /** Puts the talisman in the necklace slot and ticks once. */
+    public static void equipTalisman(ServerPlayer player) {
+        equipCurio(player, "necklace", new ItemStack(AddonItems.ECHO_AMULET.get()));
+        tick(player, 1);
+    }
+
     /** The four Deepbound pieces, the Echo of the Deep and the Codex of the Deep, applied with one tick. */
     public static void equipFullSet(ServerPlayer player) {
         equipFullArmor(player);

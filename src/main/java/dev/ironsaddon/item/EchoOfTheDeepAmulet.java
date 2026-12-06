@@ -10,8 +10,8 @@ import net.minecraft.world.item.TooltipFlag;
 import java.util.List;
 
 /**
- * Echo of the Deep: a necklace with no stats. Long casts cannot be interrupted, steps make no sound the sculk can hear,
- * and the Warden's Darkness turns into echo-vision (see {@code AmuletEffects} and the concentration mixin).
+ * Echo of the Deep: the legendary talisman. While it is worn in the necklace slot the wearer is dissolved (see
+ * {@code Dissolution}).
  */
 public class EchoOfTheDeepAmulet extends CurioBaseItem {
     public EchoOfTheDeepAmulet() {
